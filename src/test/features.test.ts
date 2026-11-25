@@ -383,6 +383,21 @@ describe("icon palette", () => {
     assert.strictEqual(parseIconPaletteColor("unknown"), undefined);
   });
 
+  it("HostIconColors : motif HEIG-* et alias exact", () => {
+    const data: FoldersFile = {
+      folders: {},
+      defaults: {
+        HostIconColors: { "HEIG*": "blue", SI: "orange", "SI-prod": "yellow" },
+      },
+    };
+    assert.strictEqual(resolveHostIconPalette("HEIG-docker", data), "blue");
+    assert.strictEqual(resolveHostIconPalette("HEIG", data), "blue");
+    assert.strictEqual(resolveHostIconPalette("SI", data), "orange");
+    assert.strictEqual(resolveHostIconPalette("SI-prod", data), "yellow");
+    assert.strictEqual(resolveHostIconPalette("SI-staging", data), undefined);
+    assert.strictEqual(resolveHostIconPalette("other", data), undefined);
+  });
+
   it("HostIconColors prime sur filtre host", () => {
     const data: FoldersFile = {
       folders: {},

@@ -77,6 +77,16 @@ function iconColorFilters(data: FoldersFile | undefined): IconColorFilter[] {
   return Array.isArray(list) ? list : [];
 }
 
+function hostIconColorValue(
+  value: unknown
+): IconPaletteName | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  return parseIconPaletteColor(value) ?? undefined;
+}
+
+/** Clés sans joker = alias exact ; avec `*` ou `?` = motif comme HiddenHosts / filtres. */
 function explicitHostIconColor(
   alias: string,
   data: FoldersFile | undefined
@@ -85,12 +95,29 @@ function explicitHostIconColor(
   if (!map || typeof map !== "object") {
     return undefined;
   }
-  for (const [key, value] of Object.entries(map)) {
+  const entries = Object.entries(map);
+  for (const [key, value] of entries) {
+    if (/[*?]/.test(key)) {
+      continue;
+    }
     if (!sameHost(key, alias)) {
       continue;
     }
-    if (typeof value === "string") {
-      return parseIconPaletteColor(value) ?? undefined;
+    const color = hostIconColorValue(value);
+    if (color) {
+      return color;
+    }
+  }
+  for (const [key, value] of entries) {
+    if (!/[*?]/.test(key)) {
+      continue;
+    }
+    if (!hostPatternMatches(key, alias)) {
+      continue;
+    }
+    const color = hostIconColorValue(value);
+    if (color) {
+      return color;
     }
   }
   return undefined;

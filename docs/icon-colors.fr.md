@@ -30,7 +30,7 @@ Teintes via le thème VS Code (pas de hex dans le JSON). **`grey`** : teinte att
 ]
 ~~~
 
-`HostIconColors` : alias SSH ou `VirtualHost` (sans casse). `color` sur chaque entrée dossier.
+`HostIconColors` : clé = alias **exact** (ex. `SI` → seulement `SI`, pas `SI-staging`) ou **motif** avec `*` / `?` (ex. `HEIG*` pour `HEIG` et `HEIG-docker`, `SI*` pour tous les `SI-…`). Sans joker, correspondance sans casse. Clés exactes avant motifs ; premier motif qui matche dans l'ordre JSON.
 
 ## Filtres
 

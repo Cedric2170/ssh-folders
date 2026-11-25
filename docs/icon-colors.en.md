@@ -30,7 +30,7 @@ Tints use the VS Code theme (no hex in JSON). **`grey`** is a muted shade close 
 ]
 ~~~
 
-`HostIconColors` : SSH alias or `VirtualHost` (case-insensitive). `color` on each folder entry.
+`HostIconColors` : key = **exact** alias (`SI` matches only `SI`, not `SI-staging`) or **pattern** with `*` / `?` (e.g. `HEIG*` for `HEIG` and `HEIG-docker`, `SI*` for all `SI-…`). Case-insensitive without wildcards. Exact keys before patterns ; first matching pattern in JSON order.
 
 ## Filters
 
