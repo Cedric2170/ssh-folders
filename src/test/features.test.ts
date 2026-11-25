@@ -383,19 +383,31 @@ describe("icon palette", () => {
     assert.strictEqual(parseIconPaletteColor("unknown"), undefined);
   });
 
-  it("HostIconColors : motif HEIG-* et alias exact", () => {
+  it("HostIconColors : ordre JSON (HEIG, heig*, SI*, *Ftp*)", () => {
     const data: FoldersFile = {
       folders: {},
       defaults: {
-        HostIconColors: { "HEIG*": "blue", SI: "orange", "SI-prod": "yellow" },
+        HostIconColors: {
+          HEIG: "red",
+          "heig*": "blue",
+          "SI*": "orange",
+          "*Ftp*": "green",
+        },
       },
     };
-    assert.strictEqual(resolveHostIconPalette("HEIG-docker", data), "blue");
-    assert.strictEqual(resolveHostIconPalette("HEIG", data), "blue");
+    assert.strictEqual(resolveHostIconPalette("HEIG", data), "red");
+    assert.strictEqual(resolveHostIconPalette("HEIG-vd", data), "blue");
     assert.strictEqual(resolveHostIconPalette("SI", data), "orange");
-    assert.strictEqual(resolveHostIconPalette("SI-prod", data), "yellow");
-    assert.strictEqual(resolveHostIconPalette("SI-staging", data), undefined);
-    assert.strictEqual(resolveHostIconPalette("other", data), undefined);
+    assert.strictEqual(resolveHostIconPalette("SI-prod", data), "orange");
+    assert.strictEqual(resolveHostIconPalette("bastion-Ftp", data), "green");
+    assert.strictEqual(resolveHostIconPalette("HEIG-vd-Ftp", data), "blue");
+    const ftpFirst: FoldersFile = {
+      folders: {},
+      defaults: {
+        HostIconColors: { "*Ftp*": "green", "heig*": "blue" },
+      },
+    };
+    assert.strictEqual(resolveHostIconPalette("HEIG-vd-Ftp", ftpFirst), "green");
   });
 
   it("HostIconColors prime sur filtre host", () => {

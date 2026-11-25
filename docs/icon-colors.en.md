@@ -30,7 +30,7 @@ Tints use the VS Code theme (no hex in JSON). **`grey`** is a muted shade close 
 ]
 ~~~
 
-`HostIconColors` : key = **exact** alias (`SI` matches only `SI`, not `SI-staging`) or **pattern** with `*` / `?` (e.g. `HEIG*` for `HEIG` and `HEIG-docker`, `SI*` for all `SI-…`). Case-insensitive without wildcards. Exact keys before patterns ; first matching pattern in JSON order.
+`HostIconColors` : each **key** is an exact alias (no `*` / `?`, e.g. `HEIG` matches only `HEIG`) or a pattern (`heig*`, `SI*`, `*Ftp*`, case-insensitive). **Key order in the object is priority** : first matching key wins (like `IconColorFilters`). Put `*Ftp*` before `heig*` if FTP hosts should be green over blue. Note: `heig*` also matches plain `HEIG` unless exact key `HEIG` is listed first.
 
 ## Filters
 

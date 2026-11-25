@@ -30,7 +30,7 @@ Teintes via le thème VS Code (pas de hex dans le JSON). **`grey`** : teinte att
 ]
 ~~~
 
-`HostIconColors` : clé = alias **exact** (ex. `SI` → seulement `SI`, pas `SI-staging`) ou **motif** avec `*` / `?` (ex. `HEIG*` pour `HEIG` et `HEIG-docker`, `SI*` pour tous les `SI-…`). Sans joker, correspondance sans casse. Clés exactes avant motifs ; premier motif qui matche dans l'ordre JSON.
+`HostIconColors` : chaque **clé** est un alias exact (sans `*` / `?`, ex. `HEIG` → `HEIG` seul) ou un motif (`heig*`, `SI*`, `*Ftp*`, sans casse). **Ordre des clés dans l'objet = priorité** : première clé qui matche l'alias gagne (comme `IconColorFilters`). Ex. pour prioriser le vert FTP sur `heig*`, placez `*Ftp*` avant `heig*`. Attention : `heig*` matche aussi `HEIG` tout court sauf si la clé exacte `HEIG` est placée avant.
 
 ## Filtres
 

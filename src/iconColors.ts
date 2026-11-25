@@ -12,7 +12,6 @@ import {
   type IconPaletteName,
   type LocalFolderEntry,
 } from "./foldersConfig";
-import { sameHost } from "./sshConfig";
 
 export type { IconColorFilter } from "./foldersConfig";
 
@@ -86,7 +85,7 @@ function hostIconColorValue(
   return parseIconPaletteColor(value) ?? undefined;
 }
 
-/** Clés sans joker = alias exact ; avec `*` ou `?` = motif comme HiddenHosts / filtres. */
+/** Une passe, ordre des clés dans le JSON : premier motif qui matche (exact si pas de `*` / `?`). */
 function explicitHostIconColor(
   alias: string,
   data: FoldersFile | undefined
@@ -95,23 +94,7 @@ function explicitHostIconColor(
   if (!map || typeof map !== "object") {
     return undefined;
   }
-  const entries = Object.entries(map);
-  for (const [key, value] of entries) {
-    if (/[*?]/.test(key)) {
-      continue;
-    }
-    if (!sameHost(key, alias)) {
-      continue;
-    }
-    const color = hostIconColorValue(value);
-    if (color) {
-      return color;
-    }
-  }
-  for (const [key, value] of entries) {
-    if (!/[*?]/.test(key)) {
-      continue;
-    }
+  for (const [key, value] of Object.entries(map)) {
     if (!hostPatternMatches(key, alias)) {
       continue;
     }
