@@ -30,7 +30,15 @@ Tints use the VS Code theme (no hex in JSON). **`grey`** is a muted shade close 
 ]
 ~~~
 
-`HostIconColors` : each **key** is an exact alias (no `*` / `?`, e.g. `HEIG` matches only `HEIG`) or a pattern (`heig*`, `SI*`, `*Ftp*`, case-insensitive). **Key order in the object is priority** : first matching key wins (like `IconColorFilters`). Put `*Ftp*` before `heig*` if FTP hosts should be green over blue. Note: `heig*` also matches plain `HEIG` unless exact key `HEIG` is listed first.
+`HostIconColors` : keys are **host / VirtualHost aliases** only (not folder paths). Exact or pattern (`heig*`, `SI*`, case-insensitive) ; JSON order = first matching key.
+
+To color **folders** whose path contains `Ftp`, use a `path` filter (not `HostIconColors`) :
+
+~~~json
+"IconColorFilters": [
+  { "scope": "folder", "path": "*Ftp*", "color": "green" }
+]
+~~~
 
 ## Filters
 
@@ -53,6 +61,7 @@ Example :
   { "scope": "host", "favorite": true, "color": "yellow" },
   { "scope": "folder", "favorite": true, "color": "yellow" },
   { "scope": "folder", "archive": true, "color": "grey" },
+  { "scope": "folder", "path": "*Ftp*", "color": "green" },
   { "scope": "folder", "path": "*_old*", "color": "grey" }
 ]
 ~~~

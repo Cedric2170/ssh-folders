@@ -30,7 +30,15 @@ Teintes via le thème VS Code (pas de hex dans le JSON). **`grey`** : teinte att
 ]
 ~~~
 
-`HostIconColors` : chaque **clé** est un alias exact (sans `*` / `?`, ex. `HEIG` → `HEIG` seul) ou un motif (`heig*`, `SI*`, `*Ftp*`, sans casse). **Ordre des clés dans l'objet = priorité** : première clé qui matche l'alias gagne (comme `IconColorFilters`). Ex. pour prioriser le vert FTP sur `heig*`, placez `*Ftp*` avant `heig*`. Attention : `heig*` matche aussi `HEIG` tout court sauf si la clé exacte `HEIG` est placée avant.
+`HostIconColors` : clés = **alias** SSH ou `VirtualHost` uniquement (pas le chemin d'un dossier). Exact ou motif (`heig*`, `SI*`, sans casse) ; ordre JSON = première clé qui matche l'alias.
+
+Pour un **dossier** dont le chemin contient `Ftp`, utiliser un filtre `path` (pas `HostIconColors`) :
+
+~~~json
+"IconColorFilters": [
+  { "scope": "folder", "path": "*Ftp*", "color": "green" }
+]
+~~~
 
 ## Filtres
 
@@ -53,6 +61,7 @@ Exemple :
   { "scope": "host", "favorite": true, "color": "yellow" },
   { "scope": "folder", "favorite": true, "color": "yellow" },
   { "scope": "folder", "archive": true, "color": "grey" },
+  { "scope": "folder", "path": "*Ftp*", "color": "green" },
   { "scope": "folder", "path": "*_old*", "color": "grey" }
 ]
 ~~~

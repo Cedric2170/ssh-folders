@@ -153,7 +153,7 @@
         },
         "HostIconColors": {
           "type": "object",
-          "description": "Couleur par clé = alias exact (sans joker) ou motif (*, ?) sur l'alias. Première clé qui correspond gagne (ordre JSON). Ex. HEIG puis heig* ; *Ftp* pour les alias contenant Ftp.",
+          "description": "Couleur par clé = alias Host ou VirtualHost (exact ou motif *, ?). Pas les chemins de dossiers — utiliser IconColorFilters avec scope folder et path pour *Ftp*, etc.",
           "additionalProperties": {
             "$ref": "#/$defs/iconPaletteColor"
           },

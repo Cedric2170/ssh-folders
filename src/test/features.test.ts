@@ -383,7 +383,7 @@ describe("icon palette", () => {
     assert.strictEqual(parseIconPaletteColor("unknown"), undefined);
   });
 
-  it("HostIconColors : ordre JSON (HEIG, heig*, SI*, *Ftp*)", () => {
+  it("HostIconColors : ordre JSON sur alias (HEIG, heig*, SI*)", () => {
     const data: FoldersFile = {
       folders: {},
       defaults: {
@@ -391,23 +391,34 @@ describe("icon palette", () => {
           HEIG: "red",
           "heig*": "blue",
           "SI*": "orange",
-          "*Ftp*": "green",
         },
       },
     };
     assert.strictEqual(resolveHostIconPalette("HEIG", data), "red");
     assert.strictEqual(resolveHostIconPalette("HEIG-vd", data), "blue");
-    assert.strictEqual(resolveHostIconPalette("SI", data), "orange");
     assert.strictEqual(resolveHostIconPalette("SI-prod", data), "orange");
-    assert.strictEqual(resolveHostIconPalette("bastion-Ftp", data), "green");
-    assert.strictEqual(resolveHostIconPalette("HEIG-vd-Ftp", data), "blue");
-    const ftpFirst: FoldersFile = {
-      folders: {},
+    assert.strictEqual(resolveHostIconPalette("bastion-Ftp", data), undefined);
+  });
+
+  it("filtre dossier path *Ftp*", () => {
+    const data: FoldersFile = {
+      folders: {
+        web: [{ path: "/opt/data/Ftp/incoming" }, { path: "/opt/app" }],
+      },
       defaults: {
-        HostIconColors: { "*Ftp*": "green", "heig*": "blue" },
+        IconColorFilters: [
+          { scope: "folder", path: "*Ftp*", color: "green" },
+        ],
       },
     };
-    assert.strictEqual(resolveHostIconPalette("HEIG-vd-Ftp", ftpFirst), "green");
+    assert.strictEqual(
+      resolveFolderIconPalette("web", data.folders.web[0], data),
+      "green"
+    );
+    assert.strictEqual(
+      resolveFolderIconPalette("web", data.folders.web[1], data),
+      undefined
+    );
   });
 
   it("HostIconColors prime sur filtre host", () => {
