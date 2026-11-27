@@ -59,7 +59,8 @@ git fetch origin
 git checkout main
 git pull --ff-only origin main
 
-git merge --squash dev
+# main / dev peuvent être sans ancêtre commun (squash historique).
+git merge --squash --allow-unrelated-histories dev
 
 if git diff --cached --quiet; then
   echo "Rien à squash : main a déjà le même contenu que dev."
