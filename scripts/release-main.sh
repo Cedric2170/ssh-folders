@@ -59,15 +59,16 @@ git fetch origin
 git checkout main
 git pull --ff-only origin main
 
-# main / dev peuvent être sans ancêtre commun (squash historique).
-git merge --squash --allow-unrelated-histories dev
-
-if git diff --cached --quiet; then
+# Remplace l'arbre de main par celui de dev (1 commit), sans merge.
+# Les historiques n'ont souvent plus d'ancêtre commun après des squash
+# successifs : `merge --squash` échoue ou produit des conflits add/add.
+if git diff --quiet "main^{tree}" "dev^{tree}"; then
   echo "Rien à squash : main a déjà le même contenu que dev."
   git checkout dev
   exit 0
 fi
 
+git read-tree -u --reset "dev^{tree}"
 git commit -m "$MSG"
 git push origin main
 

@@ -45,7 +45,7 @@ npm run release:main -- --tag
 npm run release:main -- --publish
 ```
 
-Script : `scripts/release-main.sh`.
+Script : `scripts/release-main.sh` (remplace l’arbre de `main` par celui de `dev` via `read-tree`, pas un `merge --squash` — les historiques sont souvent sans ancêtre commun).
 
 ## Workflow agent
 
