@@ -9,16 +9,14 @@ Liste les hôtes SSH et des dossiers distants favoris. Remote-SSH ouvre la conne
 Dernière version uniquement. Historique complet : onglet **Changelog** du Marketplace (`CHANGELOG.md`).
 
 <!-- latest-changelog:start -->
-### 0.3.0
+### 0.3.1
 
-- Dossiers locaux du poste de base via `local[]` et `VirtualHost` (serveurs virtuels, ouverture `file://`).
-- Ajout d'un dossier local : parcours navigable à partir de `~/`.
-- Masquage d'hôtes : `defaults.HiddenHosts` (ex. `gitlab*`).
-- Fin de liste : `defaults.LastFolder` (ex. `Projects`, `_old`).
-- Regroupement A-Z désactivable : `defaults.GroupSameName`.
-- Tri alphabétique : `defaults.SortAlphabetical` (vrai par défaut).
-- Couleur de l'entrée active : thème `sshFolders.activeForeground` (réglage via `workbench.colorCustomizations`, pas via le JSON des favoris).
-- Clés `defaults` manquantes ajoutées au JSON au chargement.
+- Favoris : `FavoriteHosts` et `favorite` sur les dossiers (en tête, toujours visibles dans les listes).
+- Multi-langue : anglais, français, allemand, espagnol, italien.
+- Couleurs d’icônes : palette, `HostIconColors`, `IconColorFilters`.
+- Archives : `ArchiveParents` (`_old` / `old`) — grisées, imbriquées et dépliables.
+- Ajout `+` : chemin proposé (`DefaultFolder` / dossier ouvert) ; création du chemin absent (`mkdir -p`), aussi à l’ouverture.
+- `VirtualHostPosition` pour les groupes locaux ; docs configuration / couleurs d’icônes.
 <!-- latest-changelog:end -->
 
 ## Français
