@@ -41,7 +41,8 @@ if [[ "$BRANCH" != "dev" ]]; then
   exit 1
 fi
 
-if [[ -n "$(git status --porcelain)" ]]; then
+# Ignorer les non suivis (todo local, etc.) : seuls les fichiers suivis bloquent.
+if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
   echo "Arbre de travail non propre. Commit ou stash d'abord." >&2
   git status -sb >&2
   exit 1
