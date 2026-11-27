@@ -18,7 +18,7 @@ Tints use the VS Code theme (no hex in JSON). **`grey`** is a muted shade close 
 
 ~~~json
 "defaults": {
-  "HostIconColors": { "HEIG-prod": "blue", "Prod": "orange" }
+  "HostIconColors": { "work-prod": "blue", "Prod": "orange" }
 },
 "folders": {
   "demo-web": [
@@ -30,13 +30,13 @@ Tints use the VS Code theme (no hex in JSON). **`grey`** is a muted shade close 
 ]
 ~~~
 
-`HostIconColors` : keys are **host / VirtualHost aliases** only (not folder paths). Exact or pattern (`heig*`, `SI*`, case-insensitive) ; JSON order = first matching key.
+`HostIconColors` : keys are **host / VirtualHost aliases** only (not folder paths). Exact or pattern (`work*`, `demo*`, case-insensitive) ; JSON order = first matching key.
 
-To color **folders** whose path contains `Ftp`, use a `path` filter (not `HostIconColors`) :
+To color **folders** whose path contains `shared`, use a `path` filter (not `HostIconColors`) :
 
 ~~~json
 "IconColorFilters": [
-  { "scope": "folder", "path": "*Ftp*", "color": "green" }
+  { "scope": "folder", "path": "*shared*", "color": "green" }
 ]
 ~~~
 
@@ -57,15 +57,15 @@ Example :
 
 ~~~json
 "IconColorFilters": [
-  { "scope": "host", "name": "HEIG-*", "color": "purple" },
+  { "scope": "host", "name": "work-*", "color": "purple" },
   { "scope": "host", "favorite": true, "color": "yellow" },
   { "scope": "folder", "favorite": true, "color": "yellow" },
   { "scope": "folder", "archive": true, "color": "grey" },
-  { "scope": "folder", "path": "*Ftp*", "color": "green" },
+  { "scope": "folder", "path": "*shared*", "color": "green" },
   { "scope": "folder", "path": "*_old*", "color": "grey" }
 ]
 ~~~
 
-Array order decides conflicts (e.g. favorite vs archive). `HostIconColors["HEIG-prod"]` wins over an `HEIG-*` filter for that host.
+Array order decides conflicts (e.g. favorite vs archive). `HostIconColors["work-prod"]` wins over a `work-*` filter for that host.
 
 **Active** entry : editor `sshFolders.activeForeground` (not JSON palette).

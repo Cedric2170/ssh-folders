@@ -4,11 +4,11 @@
 
 # Fonctionnalités
 
-- [x] `+` : si le dossier n'existe pas → pop-up Créer (feuille seule, parent obligatoire) puis ajout au JSON
+- [x] `+` : si le dossier n'existe pas → pop-up Créer (`mkdir -p`, parents inclus) puis ajout au JSON
 - [x] VirtualHostPosition (`alphabet` | `top` | `bottom`) pour placer les VirtualHost vs hôtes SSH
 
 - Possibilités de lancer un script à la connexion ssh (et aussi la déconnexion)
-  - Le script doit être possible: Par host, pour un filtrage de host (ex: HEIG*) ou tous les hosts (filtrage=* ) 
+  - Le script doit être possible: Par host, pour un filtrage de host (ex: work*) ou tous les hosts (filtrage=* ) 
   - Crée le premier script à la connexion (All hosts) 
     Command: pullskills
   - Crée le premier script à la dé-connexion (All hosts) 
@@ -32,4 +32,4 @@
 - [x] Docs filtrage / couleurs : `docs/icon-colors.{fr,en}.md` + liens README
 - [x] Docs champs config : `docs/configuration.{fr,en}.md` + liens README
 - [x] Les icons par défaut sont blanches, ajouter la possibilité de les colorier pour chaque host et dossier
-- [x] Possibilité de colorier les icones par filtre (exemple host: HEIG-* en violet)
+- [x] Possibilité de colorier les icones par filtre (exemple host: work-* en violet)

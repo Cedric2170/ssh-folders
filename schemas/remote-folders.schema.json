@@ -82,12 +82,12 @@
         "GroupSameName": {
           "type": "boolean",
           "default": true,
-          "description": "Dans la vue dossiers A-Z, regroupe les dossiers d'une même famille (ex. grafana et grafana-dev). Vrai par défaut. false affiche chaque dossier séparément."
+          "description": "Dans la vue dossiers A-Z, regroupe les dossiers d'une même famille (ex. app-one et app-one-dev). Vrai par défaut. false affiche chaque dossier séparément."
         },
         "HiddenHosts": {
           "type": "array",
           "default": [],
-          "description": "Alias Host SSH à masquer dans l'arbre et le choix d'hôte. Correspondance sans casse. Jokers * et ? acceptés. Exemple : [\"gitlab*\", \"github.com\"].",
+          "description": "Alias Host SSH à masquer dans l'arbre et le choix d'hôte. Correspondance sans casse. Jokers * et ? acceptés. Exemple : [\"hide*\", \"tmp-*\"].",
           "items": {
             "type": "string",
             "minLength": 1
@@ -153,7 +153,7 @@
         },
         "HostIconColors": {
           "type": "object",
-          "description": "Couleur par clé = alias Host ou VirtualHost (exact ou motif *, ?). Pas les chemins de dossiers — utiliser IconColorFilters avec scope folder et path pour *Ftp*, etc.",
+          "description": "Couleur par clé = alias Host ou VirtualHost (exact ou motif *, ?). Pas les chemins de dossiers — utiliser IconColorFilters avec scope folder et path pour *shared*, etc.",
           "additionalProperties": {
             "$ref": "#/$defs/iconPaletteColor"
           },

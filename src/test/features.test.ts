@@ -41,6 +41,7 @@ import {
 } from "../projectFolder";
 import {
   buildAzFolderTree,
+  nestArchiveFolderEntries,
   sortFolderEntries,
 } from "../folderDisplay";
 import {
@@ -240,12 +241,12 @@ describe("local[] / VirtualHost", () => {
   });
 });
 
-describe("création dossier projet (feuille)", () => {
+describe("création dossier projet", () => {
   it("shellSingleQuote échappe les quotes", () => {
     assert.strictEqual(shellSingleQuote("a'b"), String.raw`'a'\''b'`);
   });
 
-  it("crée uniquement la feuille si le parent existe", async () => {
+  it("crée un dossier si le parent existe", async () => {
     const root = await makeTempDir("ssh-folders-mkdir-");
     const child = path.join(root, "mon-projet");
     assert.strictEqual(await localDirExists(child), false);
@@ -254,13 +255,11 @@ describe("création dossier projet (feuille)", () => {
     await fs.rm(root, { recursive: true, force: true });
   });
 
-  it("refuse de créer toute une arborescence manquante", async () => {
+  it("crée aussi les parents manquants", async () => {
     const root = await makeTempDir("ssh-folders-mkdir-miss-");
     const deep = path.join(root, "a", "b", "projet");
-    await assert.rejects(
-      () => createLocalLeafDirectory(deep),
-      /Parent folder does not exist|dossier parent/i
-    );
+    await createLocalLeafDirectory(deep);
+    assert.strictEqual(await localDirExists(deep), true);
     await fs.rm(root, { recursive: true, force: true });
   });
 });
@@ -279,7 +278,7 @@ describe("suggestedRemoteAddPath", () => {
     assert.strictEqual(
       suggestedRemoteAddPath(
         "/opt/docker/projects",
-        "/opt/docker/projects/grafana/"
+        "/opt/docker/projects/app-one/"
       ),
       "/opt/docker/projects"
     );
@@ -288,7 +287,7 @@ describe("suggestedRemoteAddPath", () => {
   it("DefaultFolder connu via dossiers enregistrés → DefaultFolder", () => {
     assert.strictEqual(
       suggestedRemoteAddPath("/opt/docker/projects", undefined, [
-        "/opt/docker/projects/grafana",
+        "/opt/docker/projects/app-one",
       ]),
       "/opt/docker/projects"
     );
@@ -317,13 +316,13 @@ describe("HiddenHosts", () => {
   it("masque les alias selon motifs", () => {
     const data: FoldersFile = {
       folders: {},
-      defaults: { HiddenHosts: ["gitlab*", "Legacy"] },
+      defaults: { HiddenHosts: ["hide*", "Legacy"] },
     };
-    assert.strictEqual(isHostHidden("gitlab.com", data), true);
+    assert.strictEqual(isHostHidden("hide-ci", data), true);
     assert.strictEqual(isHostHidden("legacy", data), true);
     assert.strictEqual(isHostHidden("demo-docker", data), false);
     assert.deepStrictEqual(
-      visibleHostAliases(["demo-docker", "gitlab-ci", "Legacy"], data),
+      visibleHostAliases(["demo-docker", "hide-ci", "Legacy"], data),
       ["demo-docker"]
     );
   });
@@ -383,31 +382,31 @@ describe("icon palette", () => {
     assert.strictEqual(parseIconPaletteColor("unknown"), undefined);
   });
 
-  it("HostIconColors : ordre JSON sur alias (HEIG, heig*, SI*)", () => {
+  it("HostIconColors : ordre JSON sur alias (work, work*, demo*)", () => {
     const data: FoldersFile = {
       folders: {},
       defaults: {
         HostIconColors: {
-          HEIG: "red",
-          "heig*": "blue",
-          "SI*": "orange",
+          work: "red",
+          "work*": "blue",
+          "demo*": "orange",
         },
       },
     };
-    assert.strictEqual(resolveHostIconPalette("HEIG", data), "red");
-    assert.strictEqual(resolveHostIconPalette("HEIG-vd", data), "blue");
-    assert.strictEqual(resolveHostIconPalette("SI-prod", data), "orange");
-    assert.strictEqual(resolveHostIconPalette("bastion-Ftp", data), undefined);
+    assert.strictEqual(resolveHostIconPalette("work", data), "red");
+    assert.strictEqual(resolveHostIconPalette("work-lab", data), "blue");
+    assert.strictEqual(resolveHostIconPalette("demo-web", data), "orange");
+    assert.strictEqual(resolveHostIconPalette("bastion-x", data), undefined);
   });
 
-  it("filtre dossier path *Ftp*", () => {
+  it("filtre dossier path *shared*", () => {
     const data: FoldersFile = {
       folders: {
-        web: [{ path: "/opt/data/Ftp/incoming" }, { path: "/opt/app" }],
+        web: [{ path: "/opt/data/shared/incoming" }, { path: "/opt/app" }],
       },
       defaults: {
         IconColorFilters: [
-          { scope: "folder", path: "*Ftp*", color: "green" },
+          { scope: "folder", path: "*shared*", color: "green" },
         ],
       },
     };
@@ -425,14 +424,14 @@ describe("icon palette", () => {
     const data: FoldersFile = {
       folders: {},
       defaults: {
-        HostIconColors: { "HEIG-prod": "blue" },
+        HostIconColors: { "work-prod": "blue" },
         IconColorFilters: [
-          { scope: "host", name: "HEIG-*", color: "purple" },
+          { scope: "host", name: "work-*", color: "purple" },
         ],
       },
     };
-    assert.strictEqual(resolveHostIconPalette("HEIG-prod", data), "blue");
-    assert.strictEqual(resolveHostIconPalette("HEIG-lab", data), "purple");
+    assert.strictEqual(resolveHostIconPalette("work-prod", data), "blue");
+    assert.strictEqual(resolveHostIconPalette("work-lab", data), "purple");
   });
 
   it("hôte et dossier sans héritage", () => {
@@ -463,7 +462,7 @@ describe("icon palette", () => {
       folders: {
         demo: [
           { path: "/opt/projects/_old/legacy", favorite: true },
-          { path: "/opt/projects/grafana" },
+          { path: "/opt/projects/app-one" },
         ],
       },
       defaults: {
@@ -527,7 +526,7 @@ describe("ArchiveParents", () => {
       false
     );
     assert.strictEqual(
-      isArchiveFolderPath("/opt/docker/projects/grafana", data),
+      isArchiveFolderPath("/opt/docker/projects/app-one", data),
       false
     );
   });
@@ -536,22 +535,50 @@ describe("ArchiveParents", () => {
     const ordered = sortFolderEntries(
       [
         { path: "/opt/docker/projects/_old/legacy", label: "Legacy" },
-        { path: "/opt/docker/projects/grafana", label: "Grafana" },
+        { path: "/opt/docker/projects/app-one", label: "App-one" },
         { path: "/opt/docker/projects/_old", label: "_old" },
         { path: "/opt/docker/projects", label: "Projects" },
       ],
       { data: { ...data, defaults: { ...data.defaults, LastFolder: ["Projects", "_old"] } } }
     ).map((entry) => entry.label);
-    assert.deepStrictEqual(ordered, ["Grafana", "Projects", "_old", "Legacy"]);
+    assert.deepStrictEqual(ordered, ["App-one", "Projects", "_old", "Legacy"]);
+  });
+
+  it("imbrique les sous-projets sous _old / old dépliables", () => {
+    const nested = nestArchiveFolderEntries(
+      [
+        { path: "/opt/docker/projects/app-one", label: "App-one" },
+        { path: "/opt/docker/projects/_old", label: "_old" },
+        { path: "/opt/docker/projects/_old/legacy-api", label: "Legacy-api" },
+        { path: "/opt/docker/projects/_old/old-portal", label: "Old-portal" },
+        { path: "/opt/docker/projects/old", label: "old" },
+        { path: "/opt/docker/projects/old/retired", label: "Retired" },
+      ],
+      { data }
+    );
+    assert.strictEqual(nested.length, 3);
+    const oldNode = nested.find((node) => node.entry.label === "_old");
+    const oldDir = nested.find((node) => node.entry.label === "old");
+    assert.ok(oldNode);
+    assert.ok(oldDir);
+    assert.deepStrictEqual(
+      oldNode!.children.map((child) => child.entry.label),
+      ["Legacy-api", "Old-portal"]
+    );
+    assert.deepStrictEqual(
+      oldDir!.children.map((child) => child.entry.label),
+      ["Retired"]
+    );
+    assert.ok(nested.some((node) => node.entry.label === "App-one"));
   });
 
   it("sépare archives et actifs dans l'arbre A-Z", () => {
     const nodes = buildAzFolderTree(
       [
-        { alias: "demo", entry: { path: "/p/grafana", label: "Grafana" } },
+        { alias: "demo", entry: { path: "/p/app-one", label: "App-one" } },
         {
           alias: "demo",
-          entry: { path: "/p/_old/grafana", label: "Grafana" },
+          entry: { path: "/p/_old/app-one", label: "App-one" },
         },
         {
           alias: "demo",
@@ -563,7 +590,7 @@ describe("ArchiveParents", () => {
     assert.strictEqual(nodes.length, 3);
     assert.strictEqual(nodes[0].kind, "leaf");
     if (nodes[0].kind === "leaf") {
-      assert.strictEqual(nodes[0].item.entry.path, "/p/grafana");
+      assert.strictEqual(nodes[0].item.entry.path, "/p/app-one");
     }
     const archivePaths = nodes.slice(1).flatMap((node) =>
       node.kind === "leaf"

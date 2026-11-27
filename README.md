@@ -27,7 +27,7 @@ Interface disponible en anglais, français, allemand, espagnol et italien (selon
 
 ### Aperçu
 
-Fichier d'exemple : `examples/ssh-folders.example.json` (`demo-docker` / `demo-web` = SSH fictifs ; `Prod` / `Dev` = locaux).
+Fichier d'exemple : `examples/ssh-folders.example.json` (+ `examples/ssh-config.example`) — SSH fictifs `demo-*` / `work-*`, locaux `Prod` / `Dev`, archives `_old`/`old`, favoris, couleurs et filtres.
 
 ![Vue par hôte : hôtes SSH et groupes locaux (VirtualHost)](media/readme/vue-par-hote-avec-local.png)
 
@@ -75,7 +75,7 @@ Au premier lancement, l'extension crée le fichier et copie le schéma à côté
   ],
   "folders": {
     "mon-serveur": [
-      { "path": "/opt/docker/projects/grafana", "label": "Grafana" }
+      { "path": "/opt/docker/projects/app-one", "label": "App-one" }
     ]
   }
 }
@@ -97,7 +97,7 @@ Au premier lancement, l'extension crée le fichier et copie le schéma à côté
 | `RecentLimit` | `20` | Taille de la vue derniers accès (1–100). |
 | `SortAlphabetical` | `true` | Tri A-Z des hôtes et dossiers. |
 | `GroupSameName` | `true` | Regroupe les noms proches en vue A-Z. |
-| `HiddenHosts` | `[]` | Masque des alias (`gitlab*`, …). |
+| `HiddenHosts` | `[]` | Masque des alias (`hide*`, …). |
 | `FavoriteHosts` | `[]` | Hôtes / VirtualHost en tête de la vue par hôte. |
 | `LastFolder` | `Projects`, `_old` | Libellés placés en fin de liste. |
 | `ArchiveParents` | `_old`, `old` | Parent immédiat → archive (grisé, fin de liste, regroupé à part en A-Z). |
@@ -121,7 +121,7 @@ UI available in English, French, German, Spanish, and Italian (follows the edito
 
 ### Overview
 
-Sample file: `examples/ssh-folders.example.json` (`demo-docker` / `demo-web` = fictional SSH hosts; `Prod` / `Dev` = local groups).
+Sample file: `examples/ssh-folders.example.json` (+ `examples/ssh-config.example`) — fictional SSH `demo-*` / `work-*`, local `Prod` / `Dev`, `_old`/`old` archives, favorites, colors and filters.
 
 ![By-host view: SSH hosts and local VirtualHost groups](media/readme/vue-par-hote-avec-local.png)
 
@@ -169,7 +169,7 @@ On first launch, the extension creates the file and copies the schema next to it
   ],
   "folders": {
     "my-server": [
-      { "path": "/opt/docker/projects/grafana", "label": "Grafana" }
+      { "path": "/opt/docker/projects/app-one", "label": "App-one" }
     ]
   }
 }
@@ -191,7 +191,7 @@ On first launch, the extension creates the file and copies the schema next to it
 | `RecentLimit` | `20` | Recent view size (1–100). |
 | `SortAlphabetical` | `true` | A-Z sort for hosts and folders. |
 | `GroupSameName` | `true` | Groups similar names in the A-Z view. |
-| `HiddenHosts` | `[]` | Hides aliases (`gitlab*`, …). |
+| `HiddenHosts` | `[]` | Hides aliases (`hide*`, …). |
 | `FavoriteHosts` | `[]` | Hosts / VirtualHosts pinned at the top of the by-host view. |
 | `LastFolder` | `Projects`, `_old` | Labels kept at the end of lists. |
 | `ArchiveParents` | `_old`, `old` | Immediate parent → archive (grayed, end of lists, separate A-Z groups). |

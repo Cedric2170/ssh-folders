@@ -34,6 +34,7 @@ import {
   canonicalHostAlias,
   currentSshHost,
   getSshConfigPath,
+  hostFromRemoteAuthority,
   initHostCache,
   isCachedSshSource,
   listHostAliases,
@@ -182,10 +183,26 @@ async function openRemoteFolder(
   newWindow: boolean
 ): Promise<unknown> {
   const host = await canonicalHostAlias(alias);
+  const created = await confirmAndCreateProjectFolder({
+    alias: host,
+    folderPath: remotePath,
+    local: false,
+  });
+  if (!created) {
+    return undefined;
+  }
+  // Réutilise l'autorité déjà connectée dans cette fenêtre si possible.
+  const liveAuthority = vscode.workspace.workspaceFolders?.find((folder) => {
+    if (folder.uri.scheme !== "vscode-remote") {
+      return false;
+    }
+    const remoteHost = hostFromRemoteAuthority(folder.uri.authority);
+    return remoteHost ? sameHost(remoteHost, host) : false;
+  })?.uri.authority;
   await recordAccess({ kind: "folder", alias: host, path: remotePath });
   const uri = vscode.Uri.from({
     scheme: "vscode-remote",
-    authority: sshRemoteAuthority(host),
+    authority: liveAuthority ?? sshRemoteAuthority(host),
     path: remotePath,
   });
   return vscode.commands.executeCommand("vscode.openFolder", uri, {
@@ -211,6 +228,14 @@ async function openLocalFolder(
   newWindow: boolean
 ): Promise<unknown> {
   const folderPath = assertLocalPath(localPath);
+  const created = await confirmAndCreateProjectFolder({
+    alias,
+    folderPath,
+    local: true,
+  });
+  if (!created) {
+    return undefined;
+  }
   await recordAccess({
     kind: "folder",
     alias,

@@ -18,7 +18,7 @@ Teintes via le thème VS Code (pas de hex dans le JSON). **`grey`** : teinte att
 
 ~~~json
 "defaults": {
-  "HostIconColors": { "HEIG-prod": "blue", "Prod": "orange" }
+  "HostIconColors": { "work-prod": "blue", "Prod": "orange" }
 },
 "folders": {
   "demo-web": [
@@ -30,13 +30,13 @@ Teintes via le thème VS Code (pas de hex dans le JSON). **`grey`** : teinte att
 ]
 ~~~
 
-`HostIconColors` : clés = **alias** SSH ou `VirtualHost` uniquement (pas le chemin d'un dossier). Exact ou motif (`heig*`, `SI*`, sans casse) ; ordre JSON = première clé qui matche l'alias.
+`HostIconColors` : clés = **alias** SSH ou `VirtualHost` uniquement (pas le chemin d'un dossier). Exact ou motif (`work*`, `demo*`, sans casse) ; ordre JSON = première clé qui matche l'alias.
 
-Pour un **dossier** dont le chemin contient `Ftp`, utiliser un filtre `path` (pas `HostIconColors`) :
+Pour un **dossier** dont le chemin contient `shared`, utiliser un filtre `path` (pas `HostIconColors`) :
 
 ~~~json
 "IconColorFilters": [
-  { "scope": "folder", "path": "*Ftp*", "color": "green" }
+  { "scope": "folder", "path": "*shared*", "color": "green" }
 ]
 ~~~
 
@@ -57,15 +57,15 @@ Exemple :
 
 ~~~json
 "IconColorFilters": [
-  { "scope": "host", "name": "HEIG-*", "color": "purple" },
+  { "scope": "host", "name": "work-*", "color": "purple" },
   { "scope": "host", "favorite": true, "color": "yellow" },
   { "scope": "folder", "favorite": true, "color": "yellow" },
   { "scope": "folder", "archive": true, "color": "grey" },
-  { "scope": "folder", "path": "*Ftp*", "color": "green" },
+  { "scope": "folder", "path": "*shared*", "color": "green" },
   { "scope": "folder", "path": "*_old*", "color": "grey" }
 ]
 ~~~
 
-L'ordre du tableau tranche (ex. favori vs archive). `HostIconColors["HEIG-prod"]` prime sur un filtre `HEIG-*` pour cet hôte.
+L'ordre du tableau tranche (ex. favori vs archive). `HostIconColors["work-prod"]` prime sur un filtre `work-*` pour cet hôte.
 
 Entrée **active** : `sshFolders.activeForeground` dans les réglages éditeur (hors palette JSON).

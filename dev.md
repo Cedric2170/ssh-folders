@@ -77,13 +77,13 @@ et la liste des dossiers. Vrai par défaut. `false` conserve l'ordre du fichier
 SSH config et du JSON. La vue **Derniers accès** reste triée par date.
 
 `defaults.GroupSameName` regroupe dans la vue A-Z les dossiers d'une même
-famille (`grafana` et `grafana-dev`). Vrai par défaut. `false` affiche chaque
+famille (`app-one` et `app-one-dev`). Vrai par défaut. `false` affiche chaque
 dossier séparément.
 
 `defaults.HiddenHosts` masque des alias Host dans l'arbre, les vues dossiers /
 derniers accès, et le choix d'hôte du bouton +. Liste vide par défaut.
 Correspondance sans casse ; `*` et `?` acceptés. Exemple :
-`["gitlab*", "github.com"]`.
+`["hide*", "tmp-*"]`.
 
 `defaults.FavoriteHosts` épingle des alias Host / VirtualHost en tête de la
 vue par hôte (icône étoile). Liste vide par défaut. Bascule via le menu
@@ -123,14 +123,14 @@ Ensuite :
   choisir tout autre chemin). En local, le parcours démarre sur le dossier
   `file://` ouvert s'il y en a un, sinon `~/`.
 - **Nom affiché** : la partie du chemin **après** `DefaultFolder`, sans `/`
-  initial. Exemple : `/opt/docker/projects/grafana` donne `grafana`.
+  initial. Exemple : `/opt/docker/projects/app-one` donne `app-one`.
 
 ### Vues
 
-La vue **Dossiers A-Z** trie alphabétiquement (sauf si `SortAlphabetical` vaut `false`), affiche `Census-Agent`
+La vue **Dossiers A-Z** trie alphabétiquement (sauf si `SortAlphabetical` vaut `false`), affiche `App-One`
 (majuscule en début de mot, après un espace ou un tiret) et, si
 `GroupSameName` est vrai, regroupe les noms de la même famille
-(`census-agent`, `census-dev` sous **Census**).
+(`app-one`, `app-one-dev` sous **App**).
 
 La vue **Derniers accès** liste les dernières connexions (hôte ou dossier),
 triées par date. Un bouton **-** à droite retire une entrée de l'historique,
@@ -141,7 +141,7 @@ Réglage optionnel : `sshFolders.configPath`.
 Le fichier SSH lu est `remote.SSH.configFile` s'il est défini, sinon `~/.ssh/config`.
 
 Les alias SSH sont comparés sans tenir compte de la casse :
-`HEIG-DockerDMZ-01` et `heig-dockerdmz-01` désignent le même hôte.
+`Work-DockerDMZ-01` et `work-dockerdmz-01` désignent le même hôte.
 La connexion Remote-SSH utilise l'alias tel qu'il est écrit dans le fichier SSH config.
 
 ## Publier

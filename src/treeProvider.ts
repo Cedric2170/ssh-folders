@@ -24,8 +24,10 @@ import {
   buildAzFolderTree,
   compareText,
   displayFolderName,
+  nestArchiveFolderEntries,
   sortFolderEntries,
   type AzFolderRef,
+  type NestedFolderEntry,
 } from "./folderDisplay";
 import {
   formatRelativeAccess,
@@ -245,6 +247,8 @@ export class FolderItem extends vscode.TreeItem {
   readonly archive: boolean;
   readonly favorite: boolean;
   readonly local: boolean;
+  /** Sous-dossiers archive imbriqués (ex. contenu de `_old`). */
+  readonly nestedChildren: FolderItem[];
 
   constructor(
     public readonly alias: string,
@@ -258,12 +262,17 @@ export class FolderItem extends vscode.TreeItem {
       local?: boolean;
       /** Préfixe d'id pour une copie en section Favoris (vue A-Z). */
       idPrefix?: string;
+      nestedChildren?: FolderItem[];
     } = {}
   ) {
+    const nestedChildren = options.nestedChildren ?? [];
     super(
       options.title ?? folderLabel(entry),
-      vscode.TreeItemCollapsibleState.None
+      nestedChildren.length > 0
+        ? vscode.TreeItemCollapsibleState.Collapsed
+        : vscode.TreeItemCollapsibleState.None
     );
+    this.nestedChildren = nestedChildren;
     this.local = options.local === true;
     this.favorite = isFavoriteFolder(entry);
     const idPrefix = options.idPrefix ?? "";
@@ -480,12 +489,31 @@ function toFolderEntryFromLocal(entry: {
   path: string;
   label?: string;
   favorite?: boolean;
+  color?: FolderEntry["color"];
 }): FolderEntry {
   return {
     path: entry.path,
     ...(entry.label ? { label: entry.label } : {}),
     ...(entry.favorite === true ? { favorite: true } : {}),
+    ...(entry.color ? { color: entry.color } : {}),
   };
+}
+
+function folderItemsFromNested(
+  alias: string,
+  nodes: NestedFolderEntry[],
+  options: { local?: boolean } = {}
+): FolderItem[] {
+  return nodes.map((node) => {
+    const nestedChildren =
+      node.children.length > 0
+        ? folderItemsFromNested(alias, node.children, options)
+        : [];
+    return new FolderItem(alias, node.entry, {
+      local: options.local,
+      ...(nestedChildren.length > 0 ? { nestedChildren } : {}),
+    });
+  });
 }
 
 function listFoldersAlphabetical(): SshFoldersItem[] {
@@ -678,6 +706,13 @@ export class SshFoldersTreeProvider
       }
 
       if (
+        element instanceof FolderItem &&
+        element.nestedChildren.length > 0
+      ) {
+        return element.nestedChildren;
+      }
+
+      if (
         element instanceof HostItem &&
         (element.contextValue === "host" ||
           element.contextValue === "localHost") &&
@@ -688,20 +723,23 @@ export class SshFoldersTreeProvider
           const folders = localFoldersForHost(data, element.alias).map(
             (entry) => toFolderEntryFromLocal(entry)
           );
-          const ordered = sortFolderEntries(folders, {
-            alphabetical: sortAlphabetical(data),
-            data,
-          });
-          return ordered.map(
-            (entry) => new FolderItem(element.alias, entry, { local: true })
+          return folderItemsFromNested(
+            element.alias,
+            nestArchiveFolderEntries(folders, {
+              alphabetical: sortAlphabetical(data),
+              data,
+            }),
+            { local: true }
           );
         }
         const folders = foldersForHost(data, element.alias);
-        const ordered = sortFolderEntries(folders, {
-          alphabetical: sortAlphabetical(data),
-          data,
-        });
-        return ordered.map((entry) => new FolderItem(element.alias, entry));
+        return folderItemsFromNested(
+          element.alias,
+          nestArchiveFolderEntries(folders, {
+            alphabetical: sortAlphabetical(data),
+            data,
+          })
+        );
       }
 
       return [];

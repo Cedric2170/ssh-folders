@@ -16,9 +16,9 @@ Clé `folders` = alias du `Host` SSH (pas `HostName`). Alias identiques à la ca
 
 ## Entrées dossier
 
-**Distant** (`folders.<alias>[]`) : `path` obligatoire (`/...`, pas de `~`), `label`, `favorite` optionnels.
+**Distant** (`folders.<alias>[]`) : `path` obligatoire (`/...`, pas de `~`) ; `label`, `favorite`, `color` (palette) optionnels.
 
-**Local** (`local[]`) : `VirtualHost` et `path` obligatoires (`~/...` ou absolu), `label`, `favorite` optionnels. Plusieurs lignes peuvent partager un `VirtualHost`.
+**Local** (`local[]`) : `VirtualHost` et `path` obligatoires (`~/...` ou absolu) ; `label`, `favorite`, `color` optionnels. Plusieurs lignes peuvent partager un `VirtualHost`.
 
 `favorite: true` : en tête sous l'hôte, groupe Favoris en vue A-Z, reste dans la liste normale.
 

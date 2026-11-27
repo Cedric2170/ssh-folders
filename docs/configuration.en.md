@@ -16,9 +16,9 @@ File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another
 
 ## Folder entries
 
-**Remote** (`folders.<alias>[]`) : required `path` (`/...`, no `~`), optional `label`, `favorite`.
+**Remote** (`folders.<alias>[]`) : required `path` (`/...`, no `~`); optional `label`, `favorite`, `color` (palette).
 
-**Local** (`local[]`) : required `VirtualHost` and `path` (`~/...` or absolute), optional `label`, `favorite`. Multiple rows may share a `VirtualHost`.
+**Local** (`local[]`) : required `VirtualHost` and `path` (`~/...` or absolute); optional `label`, `favorite`, `color`. Multiple rows may share a `VirtualHost`.
 
 `favorite: true` : top under host, Favorites group in A-Z view, still in the normal list.
 

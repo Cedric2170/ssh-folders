@@ -156,6 +156,71 @@ export function sortFolderEntries(
   });
 }
 
+export type NestedFolderEntry = {
+  entry: FolderEntry;
+  children: NestedFolderEntry[];
+};
+
+function normalizeTreePath(folderPath: string): string {
+  return folderPath.replace(/\\/g, "/").replace(/\/+$/, "") || "/";
+}
+
+/**
+ * Regroupe sous un parent enregistré les dossiers archive dont le chemin est
+ * un enfant direct (ex. `_old` dépliable → `legacy-api`). Les autres entrées
+ * restent à la racine (liste plate).
+ */
+export function nestArchiveFolderEntries(
+  entries: readonly FolderEntry[],
+  options: { alphabetical?: boolean; data?: FoldersFile } = {}
+): NestedFolderEntry[] {
+  const data = options.data;
+  const byPath = new Map<string, FolderEntry>();
+  for (const entry of entries) {
+    byPath.set(normalizeTreePath(entry.path), entry);
+  }
+
+  const childIds = new Set<string>();
+  const childrenOf = new Map<string, FolderEntry[]>();
+
+  for (const entry of entries) {
+    if (!isArchiveFolderPath(entry.path, data)) {
+      continue;
+    }
+    const childKey = normalizeTreePath(entry.path);
+    const parentKey = childKey.includes("/")
+      ? childKey.slice(0, childKey.lastIndexOf("/"))
+      : "";
+    if (!parentKey || !byPath.has(parentKey)) {
+      continue;
+    }
+    const list = childrenOf.get(parentKey) ?? [];
+    list.push(entry);
+    childrenOf.set(parentKey, list);
+    childIds.add(childKey);
+  }
+
+  const roots = entries.filter(
+    (entry) => !childIds.has(normalizeTreePath(entry.path))
+  );
+  const sortOpts = {
+    alphabetical: options.alphabetical,
+    data,
+  };
+
+  return sortFolderEntries(roots, sortOpts).map((entry) => {
+    const key = normalizeTreePath(entry.path);
+    const nested = childrenOf.get(key) ?? [];
+    return {
+      entry,
+      children: sortFolderEntries(nested, sortOpts).map((child) => ({
+        entry: child,
+        children: [],
+      })),
+    };
+  });
+}
+
 function compareRefs(
   a: AzFolderRef,
   b: AzFolderRef,
