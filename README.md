@@ -27,7 +27,7 @@ Interface disponible en anglais, français, allemand, espagnol et italien (selon
 
 Fichier d'exemple : `examples/ssh-folders.example.json` (+ `examples/ssh-config.example`) — SSH fictifs `demo-*` / `work-*`, locaux `Prod` / `Dev`, archives `_old`/`old`, favoris, couleurs et filtres.
 
-![Vue par hôte : hôtes SSH et groupes locaux (VirtualHost)](media/readme/vue-par-hote-avec-local.png)
+![Vue par hôte : hôtes SSH, VirtualHost locaux, couleurs et favoris](media/readme/vue-dossiers-couleurs.png)
 
 Icônes : **server** = hôte SSH · **device-desktop** = VirtualHost local · **symbol-folder** = dossier (distant ou local ; le local se distingue par `· local`).
 
@@ -121,7 +121,7 @@ UI available in English, French, German, Spanish, and Italian (follows the edito
 
 Sample file: `examples/ssh-folders.example.json` (+ `examples/ssh-config.example`) — fictional SSH `demo-*` / `work-*`, local `Prod` / `Dev`, `_old`/`old` archives, favorites, colors and filters.
 
-![By-host view: SSH hosts and local VirtualHost groups](media/readme/vue-par-hote-avec-local.png)
+![By-host view: SSH hosts, local VirtualHosts, colors and favorites](media/readme/vue-dossiers-couleurs.png)
 
 Icons: **server** = SSH host · **device-desktop** = local VirtualHost · **symbol-folder** = folder (remote or local; local shows `· local` in the description).
 
