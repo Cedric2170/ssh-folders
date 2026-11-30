@@ -47,6 +47,7 @@ apply_release_tree_from_dev() {
   fi
 
   rm -rf out/test
+  find out -name '*.map' -delete 2>/dev/null || true
   git add -f out/
   git clean -fdX 2>/dev/null || true
 }
