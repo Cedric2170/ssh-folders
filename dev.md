@@ -176,9 +176,20 @@ reste sur `dev`. Skill Cursor : `release-main` (`scripts/release-main-tree.sh`).
 
 ### Marketplace / Open VSX
 
-**Toujours sur `dev`** (sur `main`, `scripts/` est absent — `git checkout dev` avant publish).
+Publication après release (contenu = commit sur `main`) :
 
-Depuis ce dossier (après release, ou avec `--publish`) :
+~~~bash
+git checkout main
+git pull
+npm ci
+npm run publish:vscode
+npm run publish:openvsx
+~~~
+
+`main` inclut `out/`, `package-lock.json` et les scripts `vsix-readme` / `prepublish` (pas `release-main*.sh`).
+Developpement et `release:main` restent sur `dev`.
+
+Depuis `dev` (build depuis les sources) :
 
 ~~~bash
 npm run package

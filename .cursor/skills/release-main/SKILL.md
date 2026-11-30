@@ -103,5 +103,7 @@ Ne garder que :
 
 - Continuer sur `dev`
 - Nettoyer `todo.md` comme ci-dessus
-- Publication Marketplace : `npm run publish:vscode` puis `npm run publish:openvsx` (si pas déjà `--publish`)
+- Publication Marketplace (recommandé depuis **`main`** après `npm ci`, même binaire que le commit release) :
+  `git checkout main && npm ci && npm run publish:vscode && npm run publish:openvsx`
+  — ou depuis `dev` si besoin (recompile les sources)
 - Ne pas force-push `main` ni squash `dev`

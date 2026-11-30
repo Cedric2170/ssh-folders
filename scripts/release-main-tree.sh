@@ -6,7 +6,8 @@ set -euo pipefail
 release_paths_from_dev() {
   git ls-tree -r --name-only dev^{tree} | while IFS= read -r path; do
     case "$path" in
-      src/*|test/*|scripts/*|.cursor/*|.vscode/*|vsix/*) continue ;;
+      src/*|test/*|.cursor/*|.vscode/*|vsix/*) continue ;;
+      scripts/release-main.sh|scripts/release-main-tree.sh) continue ;;
       AGENTS.md|dev.md|tsconfig.json) continue ;;
       .editorconfig|.gitattributes|.cursorignore) continue ;;
       todo.md|todo_*.md) continue ;;
@@ -56,7 +57,8 @@ print_release_tree_summary() {
   echo "Contenu prévu sur main (~$(release_path_count) fichiers versionnés + out/*.js) :"
   echo "  extension : package.json, out/, l10n/, media/, schemas/, examples/"
   echo "  docs publiques : README.md, CHANGELOG.md, docs/"
-  echo "  exclu : src/, test/, scripts/, .cursor/, dev.md, AGENTS.md, vsix/, …"
+  echo "  scripts : vsix-readme + prepublish uniquement (pas release-main*.sh)"
+  echo "  exclu : src/, test/, release scripts, .cursor/, dev.md, AGENTS.md, vsix/, …"
 }
 
 # Fichiers présents sur ref mais hors politique main (ex. ancien squash intégral).
@@ -64,7 +66,8 @@ list_main_extra_paths() {
   local ref="${1:?ref}"
   git ls-tree -r --name-only "${ref}^{tree}" 2>/dev/null | while IFS= read -r path; do
     case "$path" in
-      src/*|test/*|scripts/*|.cursor/*|.vscode/*|vsix/*) printf '%s\n' "$path" ;;
+      src/*|test/*|.cursor/*|.vscode/*|vsix/*) printf '%s\n' "$path" ;;
+      scripts/release-main.sh|scripts/release-main-tree.sh) printf '%s\n' "$path" ;;
       AGENTS.md|dev.md|tsconfig.json|todo.md|todo_*.md) printf '%s\n' "$path" ;;
       .editorconfig|.gitattributes|.cursorignore) printf '%s\n' "$path" ;;
     esac

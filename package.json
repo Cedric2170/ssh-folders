@@ -302,8 +302,8 @@
     ]
   },
   "scripts": {
-    "prepackage": "node -e \"const fs=require('fs'),{execSync}=require('child_process');let b='';try{b=execSync('git branch --show-current',{encoding:'utf8'}).trim()}catch{};if(b!=='dev'||!fs.existsSync('scripts/vsix-readme.js')){console.error('package / publish:* : exécuter sur dev (main sans scripts de build).\\n  git checkout dev');process.exit(1)}\"",
-    "vscode:prepublish": "npm run compile",
+    "prepackage": "node scripts/prepackage-check.js",
+    "vscode:prepublish": "node scripts/vscode-prepublish.js",
     "compile": "tsc -p ./",
     "l10n:export": "npx @vscode/l10n-dev export --outDir ./l10n ./src",
     "test": "npm run compile && node --require ./test/register-vscode-mock.js --test out/test/**/*.test.js",
