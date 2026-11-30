@@ -2,7 +2,7 @@
 
 [English](configuration.en.md)
 
-Fichier : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` pour un autre chemin). Schéma : `remote-folders.schema.json` (copié au premier lancement). Ouverture : bouton **{}** ou *Ouvrir la config des dossiers*. Les clés `defaults` manquantes sont ajoutées sans écraser l'existant.
+Fichier : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` pour un autre chemin). Schéma : `remote-folders.schema.json` (copié au premier lancement). Ouverture : bouton **{}** ou *Ouvrir la config des dossiers*. Les clés `defaults` manquantes sont ajoutées sans écraser l'existant. Dans l’éditeur JSON, les infobulles du schéma (`description`) sont en français puis en anglais.
 
 ## Structure
 

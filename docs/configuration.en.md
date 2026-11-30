@@ -2,7 +2,7 @@
 
 [Français](configuration.fr.md)
 
-File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another path). Schema : `remote-folders.schema.json` (copied on first launch). Open : **{}** button or *Open folders config*. Missing `defaults` keys are added without overwriting existing values.
+File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another path). Schema : `remote-folders.schema.json` (copied on first launch). Open : **{}** button or *Open folders config*. Missing `defaults` keys are added without overwriting existing values. In the JSON editor, schema hovers (`description`) show French then English.
 
 ## Structure
 
