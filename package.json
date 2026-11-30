@@ -302,7 +302,8 @@
     ]
   },
   "scripts": {
-    "vscode:prepublish": "npm run compile",
+    "prepackage": "node scripts/prepackage-check.js",
+    "vscode:prepublish": "node scripts/vscode-prepublish.js",
     "compile": "tsc -p ./",
     "l10n:export": "npx @vscode/l10n-dev export --outDir ./l10n ./src",
     "test": "npm run compile && node --require ./test/register-vscode-mock.js --test out/test/**/*.test.js",
@@ -314,7 +315,7 @@
     "release:check": "bash scripts/release-main.sh --check",
     "release:main": "bash scripts/release-main.sh",
     "publish:vscode": "npm run package && vsce publish -i vsix/ssh-folders-$(node -p \"require('./package.json').version\").vsix",
-    "publish:openvsx": "npx ovsx publish vsix/ssh-folders-$(node -p \"require('./package.json').version\").vsix"
+    "publish:openvsx": "npm run prepackage && npx ovsx publish vsix/ssh-folders-$(node -p \"require('./package.json').version\").vsix"
   },
   "dependencies": {
     "ssh-config": "^5.2.1"
