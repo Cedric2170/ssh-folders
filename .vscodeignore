@@ -16,5 +16,7 @@ vsix/**
 .cursor/**
 dev.md
 backup/**
+todo.md
+todo_*.md
 node_modules/**/*.md
 node_modules/**/*.d.ts
