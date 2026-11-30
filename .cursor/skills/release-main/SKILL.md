@@ -69,7 +69,7 @@ Avant toute release réelle : **`npm run release:check`** sur `dev` (préflight 
 # dev — contrôle sans push main
 npm run release:check
 
-# dev — commit vX.Y.Z sur main + tag + push, retour dev
+# dev — commit vX.Y.Z sur main (worktree) + tag ; branche dev inchangée
 npm run release:main -- --tag
 
 # dev — + publish depuis dev (recompile) si demandé
@@ -82,8 +82,9 @@ npm run publish:vscode
 npm run publish:openvsx
 ```
 
-Scripts : `scripts/release-main.sh`, `scripts/release-main-tree.sh` (dev seulement) ;
-`scripts/prepackage-check.js`, `vscode-prepublish.js`, `verify-main-package.js` (sur `main`).
+Scripts : `release-main.sh` + `release-main-tree.sh` — copie vers `main` via worktree
+`.release-main-worktree/` ; **interdit** `checkout main` / `git clean` dans le clone
+dev (fichiers locaux intouchables). Scripts publish sur `main` (hors VSIX).
 
 ## Workflow agent
 

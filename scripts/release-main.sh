@@ -118,24 +118,40 @@ if [[ "$DO_CHECK" -eq 1 ]]; then
   exit 0
 fi
 
-echo "→ Release $MSG (arbre Marketplace sur main, pas le dépôt dev entier)"
+echo "→ Release $MSG (copie vers main via worktree — le clone dev reste intact)"
 npm run compile
 
 git fetch origin
-git checkout main
-git pull --ff-only origin main
 
-apply_release_tree_from_dev
-
-if git diff --cached --quiet && git diff --quiet && [[ -z "$(git status --porcelain)" ]]; then
-  echo "Rien à pousser : main déjà à jour."
-  git checkout dev
-  exit 0
+WT="$ROOT/.release-main-worktree"
+if [[ -d "$WT" ]]; then
+  git worktree remove -f "$WT" 2>/dev/null || true
 fi
+git worktree add -f -B main "$WT" origin/main
+git -C "$WT" pull --ff-only origin main
 
-git add -A
-git commit -m "$MSG"
-git push origin main
+(
+  cd "$WT"
+  apply_release_tree_from_dev "$ROOT"
+
+  if git diff --cached --quiet && git diff --quiet && [[ -z "$(git status --porcelain)" ]]; then
+    echo "Rien à pousser : main déjà à jour."
+    exit 2
+  fi
+
+  git add -A
+  git commit -m "$MSG"
+  git push origin main
+) || {
+  status=$?
+  git worktree remove -f "$WT" 2>/dev/null || true
+  if [[ "$status" -eq 2 ]]; then
+    exit 0
+  fi
+  exit "$status"
+}
+
+git worktree remove -f "$WT" 2>/dev/null || true
 
 if [[ "$DO_TAG" -eq 1 ]]; then
   if git rev-parse "refs/tags/v${VERSION}" >/dev/null 2>&1; then
@@ -146,12 +162,10 @@ if [[ "$DO_TAG" -eq 1 ]]; then
   git push origin "v${VERSION}"
 fi
 
-git checkout dev
-
 if [[ "$DO_PUBLISH" -eq 1 ]]; then
   echo "→ Publication Marketplace + Open VSX"
   npm run publish:vscode
   npm run publish:openvsx
 fi
 
-echo "✓ main mis à jour ($MSG). Branche courante: dev."
+echo "✓ main mis à jour ($MSG). Branche courante: $(git branch --show-current) (aucun fichier local dev effacé)."

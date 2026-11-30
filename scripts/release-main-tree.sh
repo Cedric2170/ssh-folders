@@ -35,14 +35,17 @@ release_path_count() {
   release_paths_from_dev | wc -l | tr -d ' '
 }
 
-# À lancer depuis la branche main : remplace l’arbre par la sélection + out/ (sans out/test).
+# À lancer dans un **worktree `main` dédié** (pas dans le clone dev).
+# $1 = racine du dépôt dev (pour copier out/ compilé — sans toucher aux fichiers locaux dev).
+# Sur main uniquement : retire les chemins suivis obsolètes de l’index, copie depuis dev^{tree}.
 apply_release_tree_from_dev() {
+  local dev_root="${1:?racine du dépôt dev}"
   if [[ "$(git branch --show-current)" != "main" ]]; then
-    echo "apply_release_tree_from_dev : être sur main." >&2
+    echo "apply_release_tree_from_dev : worktree sur branche main requis." >&2
     exit 1
   fi
-  if ! git rev-parse --verify dev >/dev/null 2>&1; then
-    echo "Branche dev introuvable." >&2
+  if ! git -C "$dev_root" rev-parse --verify dev >/dev/null 2>&1; then
+    echo "Branche dev introuvable dans $dev_root." >&2
     exit 1
   fi
 
@@ -56,15 +59,22 @@ apply_release_tree_from_dev() {
     git checkout dev -- "$path"
   done
 
-  if [[ ! -d out ]] || [[ -z "$(find out -maxdepth 1 -name '*.js' -print -quit 2>/dev/null)" ]]; then
-    echo "out/ manquant ou vide — compiler sur dev avant release (npm run compile)." >&2
+  local out_src="$dev_root/out"
+  if [[ ! -d "$out_src" ]] || [[ -z "$(find "$out_src" -maxdepth 1 -name '*.js' -print -quit 2>/dev/null)" ]]; then
+    echo "out/ manquant sur dev — depuis dev : npm run compile." >&2
     exit 1
   fi
 
-  rm -rf out/test
-  find out -name '*.map' -delete 2>/dev/null || true
+  rm -rf out
+  mkdir -p out
+  if command -v rsync >/dev/null 2>&1; then
+    rsync -a --exclude='test/' --exclude='*.map' "$out_src/" out/
+  else
+    cp -R "$out_src/." out/
+    rm -rf out/test
+    find out -name '*.map' -delete 2>/dev/null || true
+  fi
   git add -f out/
-  git clean -fdX 2>/dev/null || true
 }
 
 print_release_tree_summary() {

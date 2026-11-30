@@ -169,11 +169,10 @@ npm run release:main -- --publish
 `dev` vs `origin/main`, exécute `npm run package` (VSIX + What's New) **sans**
 modifier la branche `main`.
 
-Cela publie sur `main` un commit `vX.Y.Z` avec **uniquement** le visage
-Marketplace (contenu du VSIX : `out/`, l10n, media, docs, …) et les MD
-publics — pas `src/`, `test/`, `out/test/`, ni `release-main*.sh`. Quatre
-scripts publish sur `main` (hors VSIX). Détail dev reste sur `dev`. Skill :
-`release-main`.
+Cela publie sur `main` un commit `vX.Y.Z` en **copiant** depuis `dev` dans un
+worktree `.release-main-worktree/` — le clone **`dev` ne bascule pas sur `main`** et
+aucun fichier local (todo, etc.) n'est effacé. Visage Marketplace uniquement sur
+`main`. Skill : `release-main`.
 
 ### Marketplace / Open VSX
 
