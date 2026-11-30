@@ -20,7 +20,7 @@ Clé `folders` = alias du `Host` SSH (pas `HostName`). Alias identiques à la ca
 
 **Local** (`local[]`) : `VirtualHost` et `path` obligatoires (`~/...` ou absolu) ; `label`, `favorite`, `color` optionnels. Plusieurs lignes peuvent partager un `VirtualHost`.
 
-`favorite: true` : en tête sous l'hôte, groupe Favoris en vue A-Z, reste dans la liste normale.
+`favorite: true` : en tête sous l'hôte et en tête du tri en vue A-Z (une seule entrée).
 
 ## `defaults`
 
@@ -31,7 +31,9 @@ Clé `folders` = alias du `Host` SSH (pas `HostName`). Alias identiques à la ca
 | `SortAlphabetical` | `true` | Tri A-Z (sauf derniers accès). |
 | `GroupSameName` | `true` | Regroupement familles de noms en vue A-Z. |
 | `HiddenHosts` | `[]` | Alias masqués ; `*`, `?` ; sans casse. |
-| `FavoriteHosts` | `[]` | Hôtes / VirtualHost en tête (vue par hôte). |
+| `FavoriteHosts` | `[]` | Hôtes / VirtualHost en tête (vue par hôte, icône étoile). |
+| `RepeatFavoriteHostsInList` | `false` | `true` : groupe **Favoris** + même hôte dans la liste triée ; `false` : une entrée (favoris en tête via le tri). |
+| `FavoriteHostIconColor` | `""` | Palette pour les alias de `FavoriteHosts` ; vide = pas de teinte dédiée. Prime sur `HostIconColors` et `IconColorFilters`. |
 | `LastFolder` | `Projects`, `_old` | Libellés en fin de liste (ordre du tableau). |
 | `ArchiveParents` | `_old`, `old` | Parent **immédiat** du chemin = archive (grisé, fin, A-Z séparé). Le dossier `…/_old` lui-même n'est pas archive. |
 | `VirtualHostPosition` | `alphabet` | `alphabet` \| `top` \| `bottom` ; favoris toujours en tête. |

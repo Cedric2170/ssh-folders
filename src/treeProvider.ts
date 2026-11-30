@@ -12,6 +12,7 @@ import {
   isFavoriteFolder,
   isFavoriteHost,
   isHostHidden,
+  repeatFavoriteHostsInList,
   localFoldersForHost,
   localVirtualHosts,
   recentLimit,
@@ -19,6 +20,7 @@ import {
   sortAlphabetical,
   visibleHostAliases,
   type FolderEntry,
+  type FoldersFile,
 } from "./foldersConfig";
 import {
   buildAzFolderTree,
@@ -171,20 +173,25 @@ export class HostItem extends vscode.TreeItem {
       tooltip?: string;
       recent?: boolean;
       local?: boolean;
+      /** Préfixe d'id pour une copie épinglée (RepeatFavoriteHostsInList). */
+      idPrefix?: string;
     } = {}
   ) {
     super(alias, vscode.TreeItemCollapsibleState.Collapsed);
     this.local = options.local === true;
     this.favorite =
       options.recent !== true && isFavoriteHost(alias, cachedFoldersFile());
+    const idPrefix = options.idPrefix ?? "";
     if (this.local) {
       this.contextValue = options.recent ? "recentLocalHost" : "localHost";
       this.id = options.recent
         ? `recent:localHost:${alias}`
-        : `localHost:${alias}`;
+        : `${idPrefix}localHost:${alias}`;
     } else {
       this.contextValue = options.recent ? "recentHost" : "host";
-      this.id = options.recent ? `recent:host:${alias}` : `host:${alias}`;
+      this.id = options.recent
+        ? `recent:host:${alias}`
+        : `${idPrefix}host:${alias}`;
     }
     const data = cachedFoldersFile();
     const active = hostIsActive(alias, this.local);
@@ -359,6 +366,36 @@ export class FolderItem extends vscode.TreeItem {
   }
 }
 
+export class HostGroupItem extends vscode.TreeItem {
+  readonly contextValue = "hostGroup";
+  readonly kind = "group" as const;
+
+  constructor(
+    public readonly groupName: string,
+    public readonly children: HostItem[],
+    options: { favorites?: boolean } = {}
+  ) {
+    super(
+      groupName,
+      options.favorites
+        ? vscode.TreeItemCollapsibleState.Expanded
+        : vscode.TreeItemCollapsibleState.Collapsed
+    );
+    this.id = options.favorites
+      ? "group:host-favorites"
+      : `group:hosts:${groupName}`;
+    this.iconPath = options.favorites
+      ? new vscode.ThemeIcon("star-full")
+      : new vscode.ThemeIcon("layers");
+    this.tooltip = options.favorites
+      ? vscode.l10n.t(
+          "{0}\nPinned at the top; also shown in the list below",
+          groupName
+        )
+      : groupName;
+  }
+}
+
 export class FolderGroupItem extends vscode.TreeItem {
   readonly contextValue = "folderGroup";
   readonly kind = "group" as const;
@@ -422,11 +459,17 @@ export class StatusItem extends vscode.TreeItem {
   constructor(label: string) {
     super(label, vscode.TreeItemCollapsibleState.None);
     this.id = `status:${label}`;
-    this.iconPath = new vscode.ThemeIcon("sync~spin");
+    // Éviter sync~spin : rendu parfois vide / panneau noir dans l'EDH Cursor.
+    this.iconPath = new vscode.ThemeIcon("loading~spin");
   }
 }
 
-export type SshFoldersItem = HostItem | FolderItem | FolderGroupItem | StatusItem;
+export type SshFoldersItem =
+  | HostItem
+  | HostGroupItem
+  | FolderItem
+  | FolderGroupItem
+  | StatusItem;
 
 export type ViewMode = "byHost" | "byFolder" | "recent";
 
@@ -540,20 +583,7 @@ function listFoldersAlphabetical(): SshFoldersItem[] {
     }
   }
 
-  const favorites = refs
-    .filter((ref) => isFavoriteFolder(ref.entry))
-    .sort((a, b) => {
-      const byName = compareText(
-        displayFolderName(a.entry),
-        displayFolderName(b.entry)
-      );
-      if (byName !== 0) {
-        return byName;
-      }
-      return compareText(a.alias, b.alias);
-    });
-
-  const normal = buildAzFolderTree(refs, {
+  return buildAzFolderTree(refs, {
     sort: sortAlphabetical(data),
     group: groupSameName(data),
     data,
@@ -569,19 +599,6 @@ function listFoldersAlphabetical(): SshFoldersItem[] {
       children.some((child) => child.active)
     );
   });
-
-  if (favorites.length === 0) {
-    return normal;
-  }
-  const favoriteItems = favorites.map((ref) =>
-    toFlatFolderItem(ref, { idPrefix: "fav:" })
-  );
-  return [
-    new FolderGroupItem(vscode.l10n.t("Favorites"), "favoris", favoriteItems, false, {
-      favorites: true,
-    }),
-    ...normal,
-  ];
 }
 
 function recentTooltip(entry: RecentAccess, detail: string): string {
@@ -640,29 +657,80 @@ function listRecentItems(): SshFoldersItem[] {
   return items;
 }
 
+type HostRootRef = {
+  alias: string;
+  local: boolean;
+  favorite: boolean;
+};
+
+function collectHostRootRefs(
+  aliases: string[] | undefined,
+  data: FoldersFile | undefined
+): HostRootRef[] {
+  const sshHosts = visibleHostAliases(aliases ?? [], data);
+  const localHosts = visibleHostAliases(localVirtualHosts(data), data);
+  const sshSet = new Set(sshHosts.map((alias) => alias.toLowerCase()));
+  const refs: HostRootRef[] = [
+    ...sshHosts.map((alias) => ({
+      alias,
+      local: false,
+      favorite: isFavoriteHost(alias, data),
+    })),
+    ...localHosts
+      .filter((alias) => !sshSet.has(alias.toLowerCase()))
+      .map((alias) => ({
+        alias,
+        local: true,
+        favorite: isFavoriteHost(alias, data),
+      })),
+  ];
+  for (const alias of localHosts) {
+    if (sshSet.has(alias.toLowerCase())) {
+      refs.push({
+        alias,
+        local: true,
+        favorite: isFavoriteHost(alias, data),
+      });
+    }
+  }
+  return refs;
+}
+
 function listByHostRoots(hostsReady: boolean): SshFoldersItem[] {
   const aliases = cachedHostAliases();
   if (aliases === undefined && !hostsReady) {
     return [new StatusItem(vscode.l10n.t("Loading…"))];
   }
   const data = cachedFoldersFile();
-  const sshHosts = visibleHostAliases(aliases ?? [], data);
-  const localHosts = visibleHostAliases(localVirtualHosts(data), data);
-  const sshSet = new Set(sshHosts.map((alias) => alias.toLowerCase()));
-  const roots: HostItem[] = [
-    ...sshHosts.map((alias) => new HostItem(alias)),
-    ...localHosts
-      .filter((alias) => !sshSet.has(alias.toLowerCase()))
-      .map((alias) => new HostItem(alias, { local: true })),
-  ];
-  // Même nom SSH + VirtualHost : les deux apparaissent (icônes distinctes).
-  for (const alias of localHosts) {
-    if (sshSet.has(alias.toLowerCase())) {
-      roots.push(new HostItem(alias, { local: true }));
-    }
+  const refs = collectHostRootRefs(aliases, data);
+  const toHostItem = (ref: HostRootRef, idPrefix = "") =>
+    new HostItem(ref.alias, { local: ref.local, idPrefix });
+
+  if (!repeatFavoriteHostsInList(data)) {
+    const sorted = [...refs];
+    sorted.sort((a, b) => compareHostRoots(a, b, data));
+    return sorted.map((ref) => toHostItem(ref));
   }
-  roots.sort((a, b) => compareHostRoots(a, b, data));
-  return roots;
+
+  const favorites = refs.filter((ref) => ref.favorite);
+  favorites.sort((a, b) => compareHostRoots(a, b, data));
+  const main = [...refs];
+  main.sort((a, b) =>
+    compareHostRoots(a, b, data, { ignoreFavoritePin: true })
+  );
+
+  const items: SshFoldersItem[] = [];
+  if (favorites.length > 0) {
+    items.push(
+      new HostGroupItem(
+        vscode.l10n.t("Favorites"),
+        favorites.map((ref) => toHostItem(ref, "pin:")),
+        { favorites: true }
+      )
+    );
+  }
+  items.push(...main.map((ref) => toHostItem(ref)));
+  return items;
 }
 
 export class SshFoldersTreeProvider
@@ -699,6 +767,10 @@ export class SshFoldersTreeProvider
           return listRecentItems();
         }
         return listByHostRoots(this.hostsReady);
+      }
+
+      if (element instanceof HostGroupItem) {
+        return element.children;
       }
 
       if (element instanceof FolderGroupItem) {

@@ -4,7 +4,9 @@
 
 Host and folder are **independent** (no inheritance). **One** palette color per entry.
 
-**Priority** : explicit color → filters (`IconColorFilters`, first match) → neutral icon. **Active** and **system archive** beat the palette.
+**Host priority** : `FavoriteHostIconColor` (when alias is in `FavoriteHosts`) → `HostIconColors` → `IconColorFilters` (first match) → neutral.
+
+**Folder priority** : entry `color` → `IconColorFilters` → neutral. **Active** and **system archive** beat the palette.
 
 ## Palette (20 names)
 
@@ -18,6 +20,7 @@ Tints use the VS Code theme (no hex in JSON). **`grey`** is a muted shade close 
 
 ~~~json
 "defaults": {
+  "FavoriteHostIconColor": "gold",
   "HostIconColors": { "work-prod": "blue", "Prod": "orange" }
 },
 "folders": {

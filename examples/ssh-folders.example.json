@@ -8,9 +8,11 @@
     "GroupSameName": true,
     "HiddenHosts": ["hide*"],
     "FavoriteHosts": ["demo-docker", "Prod"],
+    "RepeatFavoriteHostsInList": true,
     "LastFolder": ["Projects", "_old"],
     "ArchiveParents": ["_old", "old"],
     "VirtualHostPosition": "top",
+    "FavoriteHostIconColor": "gold",
     "HostIconColors": {
       "demo-docker": "cyan",
       "demo-web": "teal",
@@ -20,7 +22,6 @@
     },
     "IconColorFilters": [
       { "scope": "host", "name": "work-*", "color": "purple" },
-      { "scope": "host", "favorite": true, "color": "gold" },
       { "scope": "folder", "path": "*shared*", "color": "green" },
       { "scope": "folder", "archive": true, "color": "grey" },
       { "scope": "folder", "favorite": true, "color": "yellow" },

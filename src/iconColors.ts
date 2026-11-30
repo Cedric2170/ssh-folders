@@ -5,6 +5,7 @@ import {
   isArchiveFolderPath,
   isFavoriteFolder,
   isFavoriteHost,
+  favoriteHostIconColorOf,
   parseIconPaletteColor,
   type FolderEntry,
   type FoldersFile,
@@ -163,6 +164,12 @@ export function resolveHostIconPalette(
   alias: string,
   data: FoldersFile | undefined
 ): IconPaletteName | undefined {
+  if (isFavoriteHost(alias, data)) {
+    const favoriteColor = favoriteHostIconColorOf(data);
+    if (favoriteColor) {
+      return favoriteColor;
+    }
+  }
   const explicit = explicitHostIconColor(alias, data);
   if (explicit) {
     return explicit;

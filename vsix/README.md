@@ -1,11 +1,44 @@
 # SSH - Folders
 
 Journal **interne** de chaque build empaqueté (y compris les tests locaux `x.y.z-1`).
-`npm run package` ajoute la section de la version courante si elle n'existe pas encore.
+`npm run package` ajoute la section de la version courante si elle n'existe pas encore (souvent à partir des messages de commit).
 Une section déjà présente n'est pas réécrite.
-Pour une version publiable `x.y.z` uniquement, le script synchronise aussi `CHANGELOG.md` (onglet Marketplace) et **What's New** dans `README.md`.
 
-<!-- rev:f332532762ff434d37c69014bd7b9efc1ff52f20 -->
+**Ne jamais** recopier ce journal dans `README.md` ou `CHANGELOG.md` : ces fichiers sont publics (Marketplace). Le résumé utilisateur se rédige à la main dans `CHANGELOG.md` ; `npm run package` ne fait que recopier cette section vers **What's New** du README.
+
+<!-- rev:02917adc3154623d8054c263b374fabc17ea7dfc -->
+
+## 0.3.1
+
+- fix: release:main ignore les fichiers non suivis pour le contrôle propre
+- fix: release:main via read-tree (plus de merge --squash)
+- fix: squash release:main avec historiques main/dev non liés
+- docs: capture README avec couleurs d’icônes
+- chore: préparer la release 0.3.1
+- fix: créer les dossiers absents avec mkdir -p (local et Remote-SSH)
+- docs: *Ftp* sur chemin dossier via IconColorFilters, pas HostIconColors
+- fix: HostIconColors une passe, priorité par ordre des clés
+- fix: HostIconColors avec motifs * et ? sur l'alias
+- todolist
+- feat: proposer la création du dossier absent au +
+- test: palette icônes, création dossier et suggestedRemoteAddPath
+- feat: palette icônes (20 couleurs, HostIconColors, filtres)
+- docs: références configuration et couleurs (fr/en)
+- Languages AI de, es, it
+- Multilanguage en,fr
+- Favoris (host et folderes)
+- Chemin par défaut lors de l'ajout d'un dossier de projet
+- Gestion dossiers _old
+- Automatisme publication
+- Correctifs avant publication
+- Auto Tests
+- Couleur de theme
+- Dossiers locaux
+- Parameters on jason only
+- feat: option GroupSameName pour le regroupement A-Z.
+- feat: HiddenHosts, LastFolder et mode dev via marqueur.
+- liste par ordre alphabétique
+
 
 ## 0.3.0
 

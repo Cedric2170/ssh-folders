@@ -176,7 +176,8 @@ npm run publish:vscode
 npm run publish:openvsx
 ~~~
 
-`npm run package` écrit `vsix/ssh-folders-<version>.vsix` et, si elle manque, la section de cette version dans `vsix/README.md` (journal interne, y compris `x.y.z-1`). Une section déjà écrite n'est pas réécrite. Si la version est publiable (`x.y.z` sans `-1`), le script synchronise aussi `CHANGELOG.md` et **What's New** dans `README.md`. `publish:vscode`
+`npm run package` écrit `vsix/ssh-folders-<version>.vsix` et, si elle manque, la section de cette version dans `vsix/README.md` (journal **interne**, souvent dérivé des commits ; y compris `x.y.z-1`). Une section déjà écrite n'est pas réécrite.
+Pour une version publiable `x.y.z` : **rédiger d'abord** `## x.y.z` dans `CHANGELOG.md` (résumé public) ; le script ne fait que recopier cette section vers **What's New** du `README.md`. Il **n'écrit jamais** le git log / todo dans les docs publics. `publish:vscode`
 repackage si besoin puis publie ce fichier. `publish:openvsx` envoie le même
 `.vsix`. Le jeton Open VSX vient de `OVSX_PAT` ou de `npx ovsx login cedric217`.
 

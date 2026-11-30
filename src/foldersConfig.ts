@@ -8,7 +8,7 @@ import { sameHost } from "./sshConfig";
 export interface FolderEntry {
   label?: string;
   path: string;
-  /** Favori : affiché en tête de liste (et aussi dans la liste normale en vue A-Z). */
+  /** Favori : en tête sous l'hôte et en tête du tri en vue A-Z (une seule entrée). */
   favorite?: boolean;
   /** Couleur de palette pour l'icône (nom du catalogue). */
   color?: IconPaletteName;
@@ -45,6 +45,13 @@ export const DEFAULT_SETTINGS = {
   VirtualHostPosition: "alphabet",
   HostIconColors: {} as Record<string, IconPaletteName>,
   IconColorFilters: [] as IconColorFilter[],
+  /** Couleur palette des hôtes dans defaults.FavoriteHosts. "" = désactivé. */
+  FavoriteHostIconColor: "",
+  /**
+   * Vue par hôte : groupe Favoris en tête et hôtes favoris aussi dans la liste triée.
+   * false = une seule entrée (favoris en tête via le tri).
+   */
+  RepeatFavoriteHostsInList: false,
 } as const;
 
 export type IconColorFilterScope = "host" | "folder";
@@ -168,6 +175,10 @@ export interface FolderDefaults {
   VirtualHostPosition?: VirtualHostPosition;
   HostIconColors?: Record<string, IconPaletteName>;
   IconColorFilters?: IconColorFilter[];
+  /** Couleur d'icône pour les alias dans FavoriteHosts (avant HostIconColors et IconColorFilters). */
+  FavoriteHostIconColor?: string;
+  /** Dupliquer les hôtes favoris : épingle + position normale dans la liste. */
+  RepeatFavoriteHostsInList?: boolean;
   [key: string]: unknown;
 }
 
@@ -567,6 +578,23 @@ function normalizeDefaults(raw: unknown): FolderDefaults | undefined {
   } else {
     delete defaults.IconColorFilters;
   }
+  if (typeof rec.FavoriteHostIconColor === "string") {
+    const trimmed = rec.FavoriteHostIconColor.trim();
+    if (!trimmed) {
+      defaults.FavoriteHostIconColor = "";
+    } else if (parseIconPaletteColor(trimmed)) {
+      defaults.FavoriteHostIconColor = trimmed;
+    } else {
+      delete defaults.FavoriteHostIconColor;
+    }
+  } else {
+    delete defaults.FavoriteHostIconColor;
+  }
+  if (typeof rec.RepeatFavoriteHostsInList === "boolean") {
+    defaults.RepeatFavoriteHostsInList = rec.RepeatFavoriteHostsInList;
+  } else {
+    delete defaults.RepeatFavoriteHostsInList;
+  }
   return Object.keys(defaults).length > 0 ? defaults : undefined;
 }
 
@@ -690,6 +718,27 @@ export function activeColorOf(data: FoldersFile | undefined): ActiveColor {
       name: "green",
     }
   );
+}
+
+/** Couleur palette des hôtes favoris (FavoriteHosts). Absent ou vide = pas de teinte dédiée. */
+export function repeatFavoriteHostsInList(
+  data: FoldersFile | undefined
+): boolean {
+  return data?.defaults?.RepeatFavoriteHostsInList === true;
+}
+
+export function favoriteHostIconColorOf(
+  data: FoldersFile | undefined
+): IconPaletteName | undefined {
+  const raw = data?.defaults?.FavoriteHostIconColor;
+  if (typeof raw !== "string") {
+    return undefined;
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  return parseIconPaletteColor(trimmed) ?? undefined;
 }
 
 function rawDefaultsRecord(raw: unknown): Record<string, unknown> {
@@ -943,12 +992,21 @@ export function virtualHostPosition(
  * Compare deux racines hôte pour la vue par hôte.
  * Favoris d'abord, puis VirtualHostPosition, puis tri alphabétique si activé.
  */
+export type CompareHostRootsOptions = {
+  /** Ne pas remonter les favoris (liste principale quand RepeatFavoriteHostsInList). */
+  ignoreFavoritePin?: boolean;
+};
+
 export function compareHostRoots(
   a: { alias: string; local: boolean; favorite: boolean },
   b: { alias: string; local: boolean; favorite: boolean },
-  data: FoldersFile | undefined
+  data: FoldersFile | undefined,
+  options: CompareHostRootsOptions = {}
 ): number {
-  if (a.favorite !== b.favorite) {
+  if (
+    !options.ignoreFavoritePin &&
+    a.favorite !== b.favorite
+  ) {
     return a.favorite ? -1 : 1;
   }
   const position = virtualHostPosition(data);

@@ -5,10 +5,13 @@ textes UI via l10n officielle VS Code ; suivre la langue d’affichage de Cursor
 npm run compile après un changement ; `npm test` pour les tests Node (mock vscode) des fonctionnalités ; test manuel via F5 (Run Extension) ou `npm run dev:host` si le débogueur bloque (`debugBrk`) ;
 par défaut F5 / `dev:host` lit le JSON réel ; bac à sable exemples avec `npm run dev:host:exemples` ou Run Extension (exemples) (marqueur `.vscode/ssh-folders-dev.mode`, prioritaire sur l'env `SSH_FOLDERS_DEV` qui peut rester collée au process Cursor) ; le bac à sable est semé une fois depuis `examples/` puis conserve les ajouts ; reset forcé avec `npm run dev:host:exemples:reset` (`SSH_FOLDERS_DEV_RESET=1`) ;
 ne pas utiliser Run Extension (isolé) / `--disable-extensions` si le thème (ex. D2 Dark) doit rester chargé ;
+F5 / `dev:host` : l'instance Marketplace (même id) peut coexister dans l'EDH — l'activation Production se retire si une copie Development est présente (évite double TreeView / panneau noir) ;
 ne pas monter version dans package.json ni lancer publish:* / release:main sans demande ;
 release Marketplace : travailler sur `dev` ; `npm run release:main` squash vers `main` en un commit `vX.Y.Z` (skill `release-main`) ; détail reste sur `dev` ;
 `todo.md` (local, gitignore) : ne garder que le fait depuis le dernier commit `main` et le reste à faire, en conservant les titres de section ; après `release:main`, retirer les `[x]` livrés (skill `release-main`) ;
 README.md est la page publique (Details + What's New) ; CHANGELOG.md = versions publiées `x.y.z` seulement (onglet Changelog) ; builds locaux `x.y.z-1` détaillés dans `vsix/README.md` uniquement ; dev.md reste local ;
+What's New / CHANGELOG = résumé **public** orienté utilisateurs uniquement — **interdit** d’y coller `git log`, messages de commit, `todo.md` ou notes internes ; `scripts/vsix-readme.js` synchronise What's New **depuis** CHANGELOG (jamais l’inverse ni depuis les commits) ;
+What's New / CHANGELOG = résumé **public** orienté utilisateurs uniquement — **interdit** d’y coller `git log`, messages de commit, `todo.md` ou notes internes ; `scripts/vsix-readme.js` synchronise What's New **depuis** CHANGELOG (jamais l’inverse ni depuis les commits) ;
 docs publics (concis, sans redondance avec README) : `docs/configuration.{fr,en}.md`, `docs/icon-colors.{fr,en}.md` — liens README ; les mettre à jour en même temps que schéma, `DEFAULT_SETTINGS`, exemples ou comportement réel (retirer les mentions « à venir » une fois livré) ;
 ne pas committer de jetons (OVSX_PAT, .env) ;
 LF, UTF-8, indentation 2 espaces, comme .editorconfig ;

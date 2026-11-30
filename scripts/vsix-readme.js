@@ -48,12 +48,12 @@ function extractSectionBody(readme, version) {
     .replace(/\n+$/, "");
 }
 
+/** Journal interne uniquement — jamais pour README / CHANGELOG publics. */
 function commitBullets(fromSha) {
   let log = "";
   try {
-    const range = fromSha ? `${fromSha}..HEAD` : "HEAD";
     const args = fromSha
-      ? ["log", range, "--pretty=format:%s"]
+      ? ["log", `${fromSha}..HEAD`, "--pretty=format:%s"]
       : ["log", "-20", "--pretty=format:%s"];
     log = git(args);
   } catch {
@@ -80,30 +80,6 @@ function insertSection(readme, version, body, sha) {
   return `${trimmed}\n\n${rev}\n\n${section}`;
 }
 
-function insertChangelogSection(changelog, version, body) {
-  const section = `## ${version}\n\n${body.trimEnd()}\n\n`;
-  if (hasSection(changelog, version)) {
-    return changelog;
-  }
-  // Insère juste après le titre / intro (première ligne ## version ou fin d'intro).
-  const lines = changelog.split("\n");
-  let insertAt = 0;
-  for (let i = 0; i < lines.length; i++) {
-    if (/^## /.test(lines[i])) {
-      insertAt = i;
-      break;
-    }
-    insertAt = i + 1;
-  }
-  const next = [
-    ...lines.slice(0, insertAt),
-    section.trimEnd(),
-    "",
-    ...lines.slice(insertAt),
-  ].join("\n");
-  return next.endsWith("\n") ? next : `${next}\n`;
-}
-
 function publicChangelogBlock(version, body) {
   const bullets = body.trimEnd();
   return [
@@ -115,6 +91,10 @@ function publicChangelogBlock(version, body) {
   ].join("\n");
 }
 
+/**
+ * What's New public : copie uniquement depuis CHANGELOG.md (déjà rédigé).
+ * Interdit : messages de commit, todo, notes internes.
+ */
 function updatePublicReadme(version, body) {
   if (!fs.existsSync(publicReadmePath)) {
     throw new Error(`README.md introuvable : ${publicReadmePath}`);
@@ -167,7 +147,7 @@ function ensureVsixSection(version) {
   fs.mkdirSync(path.dirname(vsixReadmePath), { recursive: true });
   const existing = fs.existsSync(vsixReadmePath)
     ? fs.readFileSync(vsixReadmePath, "utf8")
-    : "# SSH - Folders\n\nModifications de chaque version empaquetée dans ce dossier.\n";
+    : "# SSH - Folders\n\nJournal **interne** de chaque build empaqueté (y compris `x.y.z-1`).\nLes messages de commit restent ici uniquement — jamais dans README.md / CHANGELOG.md.\n";
 
   if (hasSection(existing, version)) {
     const body = extractSectionBody(existing, version);
@@ -191,30 +171,36 @@ function ensureVsixSection(version) {
   return body;
 }
 
-/** Onglet Changelog du Marketplace : fichier racine CHANGELOG.md. */
-function syncChangelog(version, body) {
-  const header = "# Changelog\n\n";
-  const existing = fs.existsSync(changelogPath)
-    ? fs.readFileSync(changelogPath, "utf8")
-    : header;
-  const next = hasSection(existing, version)
-    ? existing
-    : insertChangelogSection(
-        existing.startsWith("# ") ? existing : header + existing,
-        version,
-        body
-      );
-  fs.writeFileSync(changelogPath, next.endsWith("\n") ? next : `${next}\n`, "utf8");
+/**
+ * Docs publics : CHANGELOG.md doit déjà contenir ## x.y.z (rédigé à la main).
+ * On synchronise What's New depuis ce texte — on n'écrit jamais le git log ici.
+ */
+function syncPublicFromChangelog(version) {
+  if (!fs.existsSync(changelogPath)) {
+    throw new Error(
+      `CHANGELOG.md manquant. Rédiger ## ${version} (résumé public) avant npm run package.`
+    );
+  }
+  const changelog = fs.readFileSync(changelogPath, "utf8");
+  if (!hasSection(changelog, version)) {
+    throw new Error(
+      `CHANGELOG.md sans section ## ${version}. Rédiger un résumé public orienté utilisateurs (pas les messages de commit / todo) avant npm run package.`
+    );
+  }
+  const body = extractSectionBody(changelog, version);
+  if (!body || !body.trim()) {
+    throw new Error(`CHANGELOG.md : section ## ${version} vide.`);
+  }
+  updatePublicReadme(version, body);
 }
 
 function main() {
   const version = versionOfPackage();
-  // Toujours : journal interne (inclut les builds locaux x.y.z-1).
-  const body = ensureVsixSection(version);
-  // Public (Marketplace) uniquement pour les versions x.y.z publiables.
+  // Journal interne seulement (peut lister les commits).
+  ensureVsixSection(version);
+  // Public : uniquement depuis CHANGELOG.md déjà rédigé.
   if (isPublishedVersion(version)) {
-    syncChangelog(version, body);
-    updatePublicReadme(version, body);
+    syncPublicFromChangelog(version);
   }
 }
 

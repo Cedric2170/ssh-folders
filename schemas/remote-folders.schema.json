@@ -93,6 +93,11 @@
             "minLength": 1
           }
         },
+        "RepeatFavoriteHostsInList": {
+          "type": "boolean",
+          "default": false,
+          "description": "Vue par hôte : si vrai, groupe Favoris en tête et chaque hôte favori apparaît aussi dans la liste triée en dessous. Si faux, une seule entrée par hôte (favoris remontés par le tri)."
+        },
         "FavoriteHosts": {
           "type": "array",
           "default": [],
@@ -158,6 +163,11 @@
             "$ref": "#/$defs/iconPaletteColor"
           },
           "default": {}
+        },
+        "FavoriteHostIconColor": {
+          "$ref": "#/$defs/iconPaletteColor",
+          "default": "",
+          "description": "Couleur d'icône pour les alias listés dans FavoriteHosts. Chaîne vide = pas de teinte dédiée. Prime sur HostIconColors et IconColorFilters."
         },
         "IconColorFilters": {
           "type": "array",

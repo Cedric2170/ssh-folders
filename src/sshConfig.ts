@@ -300,6 +300,8 @@ type AliasesCache = {
 type PersistedHostCache = {
   path: string;
   aliases: string[];
+  stamps?: FileStamp[];
+  includePatterns?: string[];
 };
 
 const HOST_STATE_KEY = "hostAliasesCache";
@@ -308,6 +310,53 @@ let hostMemento: vscode.Memento | undefined;
 let aliasesCache: AliasesCache | undefined;
 let reloadInFlight: Promise<string[]> | undefined;
 
+/** Valide et normalise un cache hôtes persisté (stamps + includes). */
+export function normalizePersistedHostCache(
+  raw: unknown,
+  configPath: string
+): AliasesCache | undefined {
+  if (!raw || typeof raw !== "object") {
+    return undefined;
+  }
+  const data = raw as PersistedHostCache;
+  if (data.path !== configPath || !Array.isArray(data.aliases)) {
+    return undefined;
+  }
+  const aliases = data.aliases.filter(
+    (alias): alias is string => typeof alias === "string" && alias.length > 0
+  );
+  const stamps: FileStamp[] = [];
+  if (Array.isArray(data.stamps)) {
+    for (const item of data.stamps) {
+      if (
+        item &&
+        typeof item === "object" &&
+        typeof (item as FileStamp).path === "string" &&
+        (item as FileStamp).path.length > 0 &&
+        typeof (item as FileStamp).mtimeMs === "number" &&
+        Number.isFinite((item as FileStamp).mtimeMs)
+      ) {
+        stamps.push({
+          path: (item as FileStamp).path,
+          mtimeMs: (item as FileStamp).mtimeMs,
+        });
+      }
+    }
+  }
+  const includePatterns = Array.isArray(data.includePatterns)
+    ? data.includePatterns.filter(
+        (pattern): pattern is string =>
+          typeof pattern === "string" && pattern.length > 0
+      )
+    : [];
+  return {
+    path: data.path,
+    stamps,
+    includePatterns,
+    aliases,
+  };
+}
+
 export function initHostCache(state: vscode.Memento): void {
   if (isDevMode()) {
     hostMemento = undefined;
@@ -315,23 +364,14 @@ export function initHostCache(state: vscode.Memento): void {
     return;
   }
   hostMemento = state;
-  const raw = state.get<PersistedHostCache>(HOST_STATE_KEY);
-  const configPath = getSshConfigPath();
-  if (
-    !raw ||
-    raw.path !== configPath ||
-    !Array.isArray(raw.aliases)
-  ) {
+  const restored = normalizePersistedHostCache(
+    state.get<PersistedHostCache>(HOST_STATE_KEY),
+    getSshConfigPath()
+  );
+  if (!restored) {
     return;
   }
-  aliasesCache = {
-    path: raw.path,
-    stamps: [],
-    includePatterns: [],
-    aliases: raw.aliases.filter(
-      (alias): alias is string => typeof alias === "string" && alias.length > 0
-    ),
-  };
+  aliasesCache = restored;
 }
 
 function persistHostCache(): void {
@@ -341,7 +381,9 @@ function persistHostCache(): void {
   void hostMemento.update(HOST_STATE_KEY, {
     path: aliasesCache.path,
     aliases: aliasesCache.aliases,
-  });
+    stamps: aliasesCache.stamps,
+    includePatterns: aliasesCache.includePatterns,
+  } satisfies PersistedHostCache);
 }
 
 export function cachedHostAliases(): string[] | undefined {

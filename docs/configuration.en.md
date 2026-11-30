@@ -20,7 +20,7 @@ File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another
 
 **Local** (`local[]`) : required `VirtualHost` and `path` (`~/...` or absolute); optional `label`, `favorite`, `color`. Multiple rows may share a `VirtualHost`.
 
-`favorite: true` : top under host, Favorites group in A-Z view, still in the normal list.
+`favorite: true` : top under host and first in A-Z sort (single entry).
 
 ## `defaults`
 
@@ -31,7 +31,9 @@ File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another
 | `SortAlphabetical` | `true` | A-Z sort (except recent view). |
 | `GroupSameName` | `true` | Group name families in A-Z view. |
 | `HiddenHosts` | `[]` | Hidden aliases ; `*`, `?` ; case-insensitive. |
-| `FavoriteHosts` | `[]` | Hosts / VirtualHosts at top of by-host view. |
+| `FavoriteHosts` | `[]` | Hosts / VirtualHosts at top of by-host view (star icon). |
+| `RepeatFavoriteHostsInList` | `false` | `true` : **Favorites** group + same host in the sorted list below ; `false` : single entry (favorites first via sort). |
+| `FavoriteHostIconColor` | `""` | Palette for aliases in `FavoriteHosts` ; empty = no dedicated tint. Beats `HostIconColors` and `IconColorFilters`. |
 | `LastFolder` | `Projects`, `_old` | Labels at list end (array order). |
 | `ArchiveParents` | `_old`, `old` | Path's **immediate** parent name = archive (grayed, end, separate A-Z). Folder `…/_old` itself is not archive. |
 | `VirtualHostPosition` | `alphabet` | `alphabet` \| `top` \| `bottom` ; favorites always first. |

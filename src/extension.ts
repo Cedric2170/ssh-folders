@@ -35,6 +35,7 @@ import {
   currentSshHost,
   getSshConfigPath,
   hostFromRemoteAuthority,
+  cachedHostAliases,
   initHostCache,
   isCachedSshSource,
   listHostAliases,
@@ -553,13 +554,12 @@ async function closeSandboxEditors(
 let activationDisposables: vscode.Disposable[] | undefined;
 let activationInFlight: Promise<void> | undefined;
 
-/** Copie VSIX + F5 dans la même fenêtre : une seule instance doit enregistrer vue/commandes. */
-function isDuplicateNonDevelopmentInstance(
-  context: vscode.ExtensionContext
-): boolean {
-  if (context.extensionMode === vscode.ExtensionMode.Development) {
-    return false;
-  }
+/**
+ * Copie VSIX + F5 dans la même fenêtre EDH : une seule instance enregistre la vue.
+ * La copie Marketplace (Production) se retire si une autre copie du même id est
+ * déjà là, ou après un court délai (laisse l'instance Development s'enregistrer).
+ */
+function hasPeerExtension(context: vscode.ExtensionContext): boolean {
   const { id, extensionPath } = context.extension;
   return vscode.extensions.all.some(
     (ext) => ext.id === id && ext.extensionPath !== extensionPath
@@ -569,8 +569,13 @@ function isDuplicateNonDevelopmentInstance(
 export async function activate(
   context: vscode.ExtensionContext
 ): Promise<void> {
-  if (isDuplicateNonDevelopmentInstance(context)) {
-    return;
+  if (context.extensionMode !== vscode.ExtensionMode.Development) {
+    // Toujours attendre : en EDH la copie Development arrive juste après.
+    // Sans délai, le VSIX enregistre createTreeView en premier → panneau noir.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (hasPeerExtension(context)) {
+      return;
+    }
   }
 
   if (activationInFlight) {
@@ -596,23 +601,14 @@ async function activateOnce(
     }
   };
 
+  // Enregistrer la TreeView avant tout await long : sinon le conteneur
+  // d’activité reste noir (pas de provider) jusqu’à un changement d’onglet.
   initDevMode(context);
   if (isDevMode()) {
-    try {
-      await prepareDevSandbox(context);
-    } catch (error) {
-      void vscode.window.showErrorMessage(
-        vscode.l10n.t(
-          "SSH - Folders: dev mode unavailable ({0}). Personal files are not used.",
-          (error as Error).message
-        )
-      );
-    }
     invalidateFoldersCache();
     holdViewMode();
   } else {
     releaseViewMode();
-    await closeSandboxEditors(context);
   }
 
   initHostCache(context.globalState);
@@ -651,13 +647,69 @@ async function activateOnce(
     }, 50);
   };
 
+  let hostsLoading = true;
+  const loadingLabel = vscode.l10n.t("Loading…");
+
+  /** Message TreeView + refresh (visible même si le ListView a un viewport 0x0). */
+  const showLoadingMessage = (): void => {
+    hostsLoading = true;
+    treeView.message = loadingLabel;
+    treeProvider.refresh();
+  };
+
+  const clearLoadingMessage = (): void => {
+    hostsLoading = false;
+    treeView.message = undefined;
+    treeProvider.refresh();
+  };
+
+  /** Force ListView layout (blank panel on first open in EDH). */
+  const forceTreePaint = (): void => {
+    treeProvider.refresh();
+    if (hostsLoading) {
+      treeView.message = loadingLabel;
+      return;
+    }
+    treeView.message = " ";
+    setTimeout(() => {
+      treeView.message = undefined;
+    }, 0);
+  };
+
   const visibility = treeView.onDidChangeVisibility((event) => {
     if (event.visible) {
-      treeProvider.refresh();
+      forceTreePaint();
     }
   });
 
+  showLoadingMessage();
+
+  // Cache globalState déjà restauré → sortir de « Loading… » tout de suite.
+  if (cachedHostAliases() !== undefined) {
+    treeProvider.markHostsReady();
+    clearLoadingMessage();
+  }
+  setTimeout(forceTreePaint, 0);
+  if (treeView.visible) {
+    setTimeout(forceTreePaint, 50);
+  }
+
   void (async () => {
+    if (isDevMode()) {
+      try {
+        await prepareDevSandbox(context);
+        invalidateFoldersCache();
+      } catch (error) {
+        void vscode.window.showErrorMessage(
+          vscode.l10n.t(
+            "SSH - Folders: dev mode unavailable ({0}). Personal files are not used.",
+            (error as Error).message
+          )
+        );
+      }
+    } else {
+      await closeSandboxEditors(context);
+    }
     try {
       await ensureFoldersFile();
     } catch {
@@ -667,7 +719,10 @@ async function activateOnce(
       reloadHostAliases(),
       readFoldersFile().catch(() => undefined),
     ]);
+    // Valide / rafraîchit (fast-path si stamps persistés encore frais).
     treeProvider.markHostsReady();
+    clearLoadingMessage();
+    forceTreePaint();
   })();
 
   async function setViewMode(mode: ViewMode): Promise<void> {

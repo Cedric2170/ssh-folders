@@ -18,6 +18,7 @@ import {
   isArchiveFolderPath,
   isFavoriteFolder,
   isFavoriteHost,
+  repeatFavoriteHostsInList,
   isHostHidden,
   listLocalSubdirectories,
   localFoldersForHost,
@@ -33,7 +34,10 @@ import {
   parseIconPaletteColor,
   type FoldersFile,
 } from "../foldersConfig";
-import { suggestedRemoteAddPath } from "../sshConfig";
+import {
+  normalizePersistedHostCache,
+  suggestedRemoteAddPath,
+} from "../sshConfig";
 import {
   createLocalLeafDirectory,
   localDirExists,
@@ -213,6 +217,16 @@ describe("VirtualHostPosition", () => {
     };
     assert.ok(compareHostRoots(favLocal, ssh, data) < 0);
   });
+
+  it("ignoreFavoritePin pour la liste principale", () => {
+    const data: FoldersFile = {
+      folders: {},
+      defaults: { SortAlphabetical: true, VirtualHostPosition: "bottom" },
+    };
+    assert.ok(
+      compareHostRoots(ssh, favLocal, data, { ignoreFavoritePin: true }) < 0
+    );
+  });
 });
 
 describe("local[] / VirtualHost", () => {
@@ -261,6 +275,57 @@ describe("création dossier projet", () => {
     await createLocalLeafDirectory(deep);
     assert.strictEqual(await localDirExists(deep), true);
     await fs.rm(root, { recursive: true, force: true });
+  });
+});
+
+describe("normalizePersistedHostCache", () => {
+  const configPath = "/Users/me/.ssh/config";
+
+  it("rejette path différent ou aliases absents", () => {
+    assert.strictEqual(
+      normalizePersistedHostCache(
+        { path: "/other", aliases: ["a"] },
+        configPath
+      ),
+      undefined
+    );
+    assert.strictEqual(
+      normalizePersistedHostCache({ path: configPath }, configPath),
+      undefined
+    );
+  });
+
+  it("restaure aliases sans stamps (cache ancien)", () => {
+    const restored = normalizePersistedHostCache(
+      { path: configPath, aliases: ["demo", "", 1 as unknown as string] },
+      configPath
+    );
+    assert.ok(restored);
+    assert.deepStrictEqual(restored.aliases, ["demo"]);
+    assert.deepStrictEqual(restored.stamps, []);
+    assert.deepStrictEqual(restored.includePatterns, []);
+  });
+
+  it("restaure stamps et includePatterns valides", () => {
+    const restored = normalizePersistedHostCache(
+      {
+        path: configPath,
+        aliases: ["work-lab"],
+        stamps: [
+          { path: configPath, mtimeMs: 100 },
+          { path: "/bad", mtimeMs: "x" },
+          null,
+        ],
+        includePatterns: ["~/.ssh/conf.d/*", "", 3 as unknown as string],
+      },
+      configPath
+    );
+    assert.ok(restored);
+    assert.deepStrictEqual(restored.aliases, ["work-lab"]);
+    assert.deepStrictEqual(restored.stamps, [
+      { path: configPath, mtimeMs: 100 },
+    ]);
+    assert.deepStrictEqual(restored.includePatterns, ["~/.ssh/conf.d/*"]);
   });
 });
 
@@ -329,6 +394,17 @@ describe("HiddenHosts", () => {
 });
 
 describe("Favoris", () => {
+  it("RepeatFavoriteHostsInList", () => {
+    assert.strictEqual(repeatFavoriteHostsInList(undefined), false);
+    assert.strictEqual(
+      repeatFavoriteHostsInList({
+        folders: {},
+        defaults: { RepeatFavoriteHostsInList: true },
+      }),
+      true
+    );
+  });
+
   it("détecte FavoriteHosts et favorite sur entrée", () => {
     const data: FoldersFile = {
       folders: {
@@ -432,6 +508,32 @@ describe("icon palette", () => {
     };
     assert.strictEqual(resolveHostIconPalette("work-prod", data), "blue");
     assert.strictEqual(resolveHostIconPalette("work-lab", data), "purple");
+  });
+
+  it("FavoriteHostIconColor prime sur IconColorFilters", () => {
+    const data: FoldersFile = {
+      folders: {},
+      defaults: {
+        FavoriteHosts: ["work-prod"],
+        FavoriteHostIconColor: "gold",
+        IconColorFilters: [{ scope: "host", name: "work-*", color: "purple" }],
+      },
+    };
+    assert.strictEqual(resolveHostIconPalette("work-prod", data), "gold");
+    assert.strictEqual(resolveHostIconPalette("work-lab", data), "purple");
+  });
+
+  it("FavoriteHostIconColor prime sur HostIconColors", () => {
+    const data: FoldersFile = {
+      folders: {},
+      defaults: {
+        FavoriteHosts: ["demo"],
+        FavoriteHostIconColor: "gold",
+        HostIconColors: { demo: "cyan" },
+      },
+    };
+    assert.strictEqual(resolveHostIconPalette("demo", data), "gold");
+    assert.strictEqual(resolveHostIconPalette("other", data), undefined);
   });
 
   it("hôte et dossier sans héritage", () => {

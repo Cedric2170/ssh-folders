@@ -11,12 +11,13 @@ Dernière version uniquement. Historique complet : onglet **Changelog** du Marke
 <!-- latest-changelog:start -->
 ### 0.3.1
 
-- Favoris : `FavoriteHosts` et `favorite` sur les dossiers (en tête, toujours visibles dans les listes).
-- Multi-langue : anglais, français, allemand, espagnol, italien.
-- Couleurs d’icônes : palette, `HostIconColors`, `IconColorFilters`.
-- Archives : `ArchiveParents` (`_old` / `old`) — grisées, imbriquées et dépliables.
-- Ajout `+` : chemin proposé (`DefaultFolder` / dossier ouvert) ; création du chemin absent (`mkdir -p`), aussi à l’ouverture.
-- `VirtualHostPosition` pour les groupes locaux ; docs configuration / couleurs d’icônes.
+- Favoris : `FavoriteHosts` (teinte `FavoriteHostIconColor`) et `favorite` sur les dossiers (en tête, une entrée par élément).
+- Multi-langue : anglais, français, allemand, espagnol, italien (`package.nls` + `vscode.l10n`).
+- Couleurs d’icônes : palette 20 couleurs, `HostIconColors`, `IconColorFilters` (hôte / chemin).
+- Archives : `ArchiveParents` (`_old` / `old`) — grisées, en fin de liste, sous-projets imbriqués et dépliables.
+- Ajout `+` : chemin proposé via `DefaultFolder` / dossier ouvert ; création du chemin absent (`mkdir -p`, parents inclus), y compris à l’ouverture.
+- `VirtualHostPosition` : placement des groupes locaux vs hôtes SSH.
+- Docs : `docs/configuration.{fr,en}.md`, `docs/icon-colors.{fr,en}.md` ; exemples génériques `demo-*` / `work-*`.
 <!-- latest-changelog:end -->
 
 ## Français
@@ -97,11 +98,13 @@ Au premier lancement, l'extension crée le fichier et copie le schéma à côté
 | `GroupSameName` | `true` | Regroupe les noms proches en vue A-Z. |
 | `HiddenHosts` | `[]` | Masque des alias (`hide*`, …). |
 | `FavoriteHosts` | `[]` | Hôtes / VirtualHost en tête de la vue par hôte. |
+| `RepeatFavoriteHostsInList` | `false` | Doublon volontaire : favoris épinglés + liste complète (`false` = une entrée). |
+| `FavoriteHostIconColor` | `""` | Couleur des hôtes favoris (prime sur `HostIconColors` et filtres). |
 | `LastFolder` | `Projects`, `_old` | Libellés placés en fin de liste. |
 | `ArchiveParents` | `_old`, `old` | Parent immédiat → archive (grisé, fin de liste, regroupé à part en A-Z). |
 | `VirtualHostPosition` | `alphabet` | Place des VirtualHost dans la vue par hôte : `alphabet` (mélangés), `top`, `bottom`. Favoris toujours en tête. |
 
-Dossiers : `"favorite": true` sur une entrée (ou menu contextuel ★) — en tête sous l’hôte, groupe **Favoris** en A-Z, et toujours dans la liste normale.
+Dossiers : `"favorite": true` sur une entrée (ou menu contextuel ★) — en tête sous l’hôte et en tête du tri A-Z.
 
 #### 4. Couleur de l'entrée active
 
@@ -191,11 +194,13 @@ On first launch, the extension creates the file and copies the schema next to it
 | `GroupSameName` | `true` | Groups similar names in the A-Z view. |
 | `HiddenHosts` | `[]` | Hides aliases (`hide*`, …). |
 | `FavoriteHosts` | `[]` | Hosts / VirtualHosts pinned at the top of the by-host view. |
+| `RepeatFavoriteHostsInList` | `false` | Pin favorites and repeat them in the sorted list (`false` = single entry). |
+| `FavoriteHostIconColor` | `""` | Tint for favorite hosts (beats `HostIconColors` and filters). |
 | `LastFolder` | `Projects`, `_old` | Labels kept at the end of lists. |
 | `ArchiveParents` | `_old`, `old` | Immediate parent → archive (grayed, end of lists, separate A-Z groups). |
 | `VirtualHostPosition` | `alphabet` | VirtualHost placement in by-host view: `alphabet` (mixed), `top`, `bottom`. Favorites always first. |
 
-Folders: `"favorite": true` on an entry (or context menu ★) — top under the host, **Favorites** group in A-Z, and still in the normal list.
+Folders: `"favorite": true` on an entry (or context menu ★) — top under the host and first in A-Z sort.
 
 #### 4. Active entry color
 
