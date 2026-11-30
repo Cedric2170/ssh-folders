@@ -34,6 +34,8 @@ import {
   visibleHostAliases,
   hostScriptsForEvent,
   hostScriptEntries,
+  connectWarmupEnabled,
+  connectWarmupOptions,
   writeFoldersFile,
   ICON_PALETTE_NAMES,
   parseIconPaletteColor,
@@ -360,17 +362,20 @@ describe("DefaultHostFolder", () => {
     assert.strictEqual(defaultHostFolderTemplate(data), undefined);
   });
 
-  it("HostDefaultFolders prime sur le global", () => {
-    const data: FoldersFile = {
-      folders: {},
-      defaults: {
-        DefaultHostFolder: "/home/USERNAME",
-        HostDefaultFolders: {
-          "work-prod": "/opt/work/USERNAME",
-          "demo-web": "",
+  it("folders.<alias>.DefaultHostFolder prime sur le global", () => {
+    const { data } = normalizeFileWithMeta({
+      folders: {
+        "work-prod": {
+          DefaultHostFolder: "/opt/work/USERNAME",
+          items: [{ path: "/opt/work/app" }],
+        },
+        "demo-web": {
+          DefaultHostFolder: "",
+          items: [{ path: "/opt/site" }],
         },
       },
-    };
+      defaults: { DefaultHostFolder: "/home/USERNAME" },
+    });
     assert.strictEqual(
       resolveDefaultHostFolder(data, "work-prod", "ops"),
       "/opt/work/ops"
@@ -480,6 +485,53 @@ describe("HostScripts", () => {
     };
     assert.deepStrictEqual(hostScriptsForEvent("any", "connect", empty), []);
     assert.ok(hostScriptEntries(undefined).some((e) => e.command === "pullskills"));
+  });
+});
+
+describe("ConnectWarmup", () => {
+  it("global et surcharge par hôte", () => {
+    assert.strictEqual(connectWarmupEnabled(undefined, "any"), false);
+    const global: FoldersFile = {
+      folders: {},
+      defaults: { ConnectWarmup: true },
+    };
+    assert.strictEqual(connectWarmupEnabled(global, "vpn-host"), true);
+    const mixed: FoldersFile = {
+      folders: {},
+      defaults: {
+        ConnectWarmup: true,
+        HostConnectWarmup: { "vpn-*": false, "slow-host": true },
+      },
+    };
+    assert.strictEqual(connectWarmupEnabled(mixed, "vpn-gw"), false);
+    assert.strictEqual(connectWarmupEnabled(mixed, "slow-host"), true);
+    assert.strictEqual(connectWarmupEnabled(mixed, "other"), true);
+    const perHost: FoldersFile = {
+      folders: {},
+      defaults: {
+        HostConnectWarmup: { "bastion-*": true },
+      },
+    };
+    assert.strictEqual(connectWarmupEnabled(perHost, "bastion-1"), true);
+    assert.strictEqual(connectWarmupEnabled(perHost, "plain"), false);
+  });
+
+  it("bornes attempts et délai", () => {
+    const data: FoldersFile = {
+      folders: {},
+      defaults: {
+        ConnectWarmupAttempts: 99,
+        ConnectWarmupDelayMs: 120_000,
+      },
+    };
+    assert.deepStrictEqual(connectWarmupOptions(data), {
+      attempts: 5,
+      delayMs: 60_000,
+    });
+    assert.deepStrictEqual(connectWarmupOptions(undefined), {
+      attempts: DEFAULT_SETTINGS.ConnectWarmupAttempts,
+      delayMs: DEFAULT_SETTINGS.ConnectWarmupDelayMs,
+    });
   });
 });
 

@@ -46,6 +46,33 @@
         "amber",
         "ambre"
       ]
+    },
+    "remoteFolderEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Libellé affiché. Si omis, le nom du dossier est utilisé.\n\nDisplay label. If omitted, the folder name is used."
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/",
+          "description": "Chemin POSIX absolu sur l'hôte distant (pas de ~).\n\nAbsolute POSIX path on the remote host (no `~`)."
+        },
+        "favorite": {
+          "type": "boolean",
+          "default": false,
+          "description": "Si vrai, le dossier est épinglé en tête sous l'hôte et dans un groupe Favoris en vue A-Z (tout en restant dans la liste normale).\n\nIf `true`, pinned at the top under the host and in a Favorites group in A-Z view (still listed normally)."
+        },
+        "color": {
+          "$ref": "#/$defs/iconPaletteColor",
+          "description": "Couleur d'icône (palette).\n\nIcon color (palette)."
+        }
+      }
     }
   },
   "properties": {
@@ -173,27 +200,37 @@
           },
           "default": {}
         },
-        "HostDefaultFolders": {
-          "type": "object",
-          "description": "Dossier d'ouverture au clic hôte par clé = alias ou motif (*, ?). Chaîne vide = connexion sans dossier pour cet hôte (désactive le global). Prime sur `DefaultHostFolder`. Jeton `USERNAME` comme pour le global.\n\nConnect folder on host click per key = alias or pattern (`*`, `?`). Empty string = connect without folder for that host (overrides global). Overrides `DefaultHostFolder`. Same `USERNAME` token as global.",
-          "additionalProperties": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 0
-              },
-              {
-                "type": "string",
-                "pattern": "^/"
-              }
-            ]
-          },
-          "default": {}
-        },
         "FavoriteHostIconColor": {
           "$ref": "#/$defs/iconPaletteColor",
           "default": "",
           "description": "Couleur d'icône pour les alias listés dans FavoriteHosts. Chaîne vide = pas de teinte dédiée. Prime sur HostIconColors et IconColorFilters.\n\nIcon tint for aliases listed in `FavoriteHosts`. Empty string = no dedicated tint. Overrides `HostIconColors` and `IconColorFilters`."
+        },
+        "ConnectWarmup": {
+          "type": "boolean",
+          "default": false,
+          "description": "Avant d'ouvrir une fenêtre Remote-SSH depuis SSH - Folders : lance des sondes `ssh` locales (`true` sans effet retourné) pour établir le routage (VPN, bastion…). `HostConnectWarmup` par motif prime sur cette valeur.\n\nBefore SSH - Folders opens a Remote-SSH window: run local `ssh` probes (outcome ignored) to establish routing (VPN, bastion…). Per-pattern `HostConnectWarmup` overrides this flag."
+        },
+        "ConnectWarmupAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "default": 2,
+          "description": "Nombre de sondes SSH par warmup (1 à 5). Ignoré si le warmup est désactivé pour l'hôte.\n\nNumber of SSH probes per warmup (1–5). Ignored when warmup is off for the host."
+        },
+        "ConnectWarmupDelayMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000,
+          "default": 1500,
+          "description": "Pause en millisecondes entre deux sondes (0 à 60 000). Ignoré si `ConnectWarmupAttempts` vaut 1.\n\nDelay in milliseconds between probes (0–60 000). Ignored when `ConnectWarmupAttempts` is 1."
+        },
+        "HostConnectWarmup": {
+          "type": "object",
+          "description": "Warmup par clé = alias ou motif (`*`, `?`). La première entrée correspondante prime sur `ConnectWarmup`.\n\nWarmup per key = alias or pattern (`*`, `?`). First matching entry overrides `ConnectWarmup`.",
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "default": {}
         },
         "HostScripts": {
           "type": "array",
@@ -277,36 +314,44 @@
     },
     "folders": {
       "type": "object",
-      "description": "Clé = alias Host SSH. Valeur = liste de dossiers distants.\n\nKey = SSH `Host` alias. Value = list of remote folders.",
+      "description": "Clé = alias Host SSH. Valeur = liste de dossiers (`[...]`) ou bloc réglages + `items` (ex. `DefaultHostFolder` pour la connexion au clic hôte).\n\nKey = SSH `Host` alias. Value = folder list (`[...]`) or settings block + `items` (e.g. `DefaultHostFolder` on host connect).",
       "additionalProperties": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "path"
-          ],
-          "properties": {
-            "label": {
-              "type": "string",
-              "description": "Libellé affiché. Si omis, le nom du dossier est utilisé.\n\nDisplay label. If omitted, the folder name is used."
-            },
-            "path": {
-              "type": "string",
-              "pattern": "^/",
-              "description": "Chemin POSIX absolu sur l'hôte distant (pas de ~).\n\nAbsolute POSIX path on the remote host (no `~`)."
-            },
-            "favorite": {
-              "type": "boolean",
-              "default": false,
-              "description": "Si vrai, le dossier est épinglé en tête sous l'hôte et dans un groupe Favoris en vue A-Z (tout en restant dans la liste normale).\n\nIf `true`, pinned at the top under the host and in a Favorites group in A-Z view (still listed normally)."
-            },
-            "color": {
-              "$ref": "#/$defs/iconPaletteColor",
-              "description": "Couleur d'icône (palette).\n\nIcon color (palette)."
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/remoteFolderEntry"
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "items"
+            ],
+            "properties": {
+              "DefaultHostFolder": {
+                "description": "Dossier ouvert à la connexion directe sur cet alias ; chaîne vide = sans dossier (désactive le global). Jeton `USERNAME` = directive `User` SSH ou login local. Prime sur `defaults.DefaultHostFolder`.\n\nFolder opened on direct connect to this alias; empty string = no folder (overrides global). `USERNAME` token = SSH `User` or local login. Overrides `defaults.DefaultHostFolder`.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 0
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^/"
+                  }
+                ]
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/remoteFolderEntry"
+                }
+              }
             }
           }
-        }
+        ]
       }
     },
     "local": {

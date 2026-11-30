@@ -14,10 +14,6 @@
     "ArchiveParents": ["_old", "old"],
     "VirtualHostPosition": "top",
     "FavoriteHostIconColor": "gold",
-    "HostDefaultFolders": {
-      "work-prod": "/opt/docker/home/USERNAME",
-      "demo-web": ""
-    },
     "HostIconColors": {
       "demo-docker": "cyan",
       "demo-web": "teal",
@@ -74,7 +70,9 @@
     }
   ],
   "folders": {
-    "demo-docker": [
+    "demo-docker": {
+      "DefaultHostFolder": "/home/USERNAME",
+      "items": [
       {
         "path": "/opt/docker/projects",
         "label": "Projects"
@@ -133,8 +131,11 @@
         "path": "/opt/docker/projects/old/retired-two",
         "label": "Retired-two"
       }
-    ],
-    "demo-web": [
+      ]
+    },
+    "demo-web": {
+      "DefaultHostFolder": "",
+      "items": [
       {
         "path": "/opt/docker/projects/site-one",
         "label": "Site-one",
@@ -166,8 +167,11 @@
         "path": "/opt/docker/projects/_old/archive-docs",
         "label": "Archive-docs"
       }
-    ],
-    "work-prod": [
+      ]
+    },
+    "work-prod": {
+      "DefaultHostFolder": "/opt/docker/home/USERNAME",
+      "items": [
       {
         "path": "/opt/docker/projects",
         "label": "Projects"
@@ -193,8 +197,11 @@
         "path": "/opt/docker/projects/_old/archive-extra",
         "label": "Archive-extra"
       }
-    ],
-    "work-lab": [
+      ]
+    },
+    "work-lab": {
+      "DefaultHostFolder": "/home/USERNAME/lab",
+      "items": [
       {
         "path": "/opt/docker/projects/lab-one",
         "label": "Lab-one"
@@ -211,7 +218,8 @@
         "path": "/opt/docker/projects/_old/archive-y",
         "label": "Archive-y"
       }
-    ],
+      ]
+    },
     "hide-ci": [
       {
         "path": "/var/ci",

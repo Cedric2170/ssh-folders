@@ -63,6 +63,7 @@ import { handleRemoteHostSessionChange } from "./hostScripts";
 import { openRemotePathForHost, watchOpenWindows } from "./openWindows";
 import { initRecentAccess, recordAccess, removeAccess } from "./recentAccess";
 import { initDevMode, isDevMode, prepareDevSandbox } from "./devMode";
+import { runConnectWarmupIfNeeded } from "./connectWarmup";
 import { confirmAndCreateProjectFolder } from "./projectFolder";
 
 /** Dossier local ouvert dans la fenêtre courante, en chemin `~/...` si possible. */
@@ -167,6 +168,16 @@ function toOpenTarget(item: unknown): OpenTarget | undefined {
 
 type HostPick = { alias: string; local: boolean };
 
+function isRemoteHostLiveInWindow(host: string): boolean {
+  return (vscode.workspace.workspaceFolders ?? []).some((folder) => {
+    if (folder.uri.scheme !== "vscode-remote") {
+      return false;
+    }
+    const remoteHost = hostFromRemoteAuthority(folder.uri.authority);
+    return remoteHost ? sameHost(remoteHost, host) : false;
+  });
+}
+
 async function openRemoteHost(
   alias: string,
   newWindow: boolean
@@ -177,6 +188,9 @@ async function openRemoteHost(
   const remotePath = resolveDefaultHostFolder(data, host, user);
   if (remotePath) {
     return openRemoteFolder(host, remotePath, newWindow);
+  }
+  if (!isRemoteHostLiveInWindow(host)) {
+    await runConnectWarmupIfNeeded(host, data);
   }
   await recordAccess({ kind: "host", alias: host });
   return vscode.commands.executeCommand("vscode.newWindow", {
@@ -199,7 +213,7 @@ async function openRemoteFolder(
   if (!created) {
     return undefined;
   }
-  // Réutilise l'autorité déjà connectée dans cette fenêtre si possible.
+  const data = await readFoldersFile();
   const liveAuthority = vscode.workspace.workspaceFolders?.find((folder) => {
     if (folder.uri.scheme !== "vscode-remote") {
       return false;
@@ -207,6 +221,9 @@ async function openRemoteFolder(
     const remoteHost = hostFromRemoteAuthority(folder.uri.authority);
     return remoteHost ? sameHost(remoteHost, host) : false;
   })?.uri.authority;
+  if (!liveAuthority) {
+    await runConnectWarmupIfNeeded(host, data);
+  }
   await recordAccess({ kind: "folder", alias: host, path: remotePath });
   const uri = vscode.Uri.from({
     scheme: "vscode-remote",

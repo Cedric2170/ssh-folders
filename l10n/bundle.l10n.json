@@ -73,5 +73,7 @@
   "\"{0}\" removed from favorites.": "\"{0}\" removed from favorites.",
   "SSH config file not found: {0}": "SSH config file not found: {0}",
   "Dev mode: refused to write this file. ~/.ssh and the repo are not modified.": "Dev mode: refused to write this file. ~/.ssh and the repo are not modified.",
-  "SSH - Folders: host script \"{0}\" failed ({1}).": "SSH - Folders: host script \"{0}\" failed ({1})."
+  "SSH - Folders: host script \"{0}\" failed ({1}).": "SSH - Folders: host script \"{0}\" failed ({1}).",
+  "Warming up SSH route for {0}…": "Warming up SSH route for {0}…",
+  "Attempt {0} of {1}": "Attempt {0} of {1}"
 }

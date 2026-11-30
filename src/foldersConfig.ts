@@ -46,7 +46,6 @@ export const DEFAULT_SETTINGS = {
   /** Position des VirtualHost dans la vue par hôte : top | bottom | alphabet. */
   VirtualHostPosition: "alphabet",
   HostIconColors: {} as Record<string, IconPaletteName>,
-  HostDefaultFolders: {} as Record<string, string>,
   IconColorFilters: [] as IconColorFilter[],
   /** Couleur palette des hôtes dans defaults.FavoriteHosts. "" = désactivé. */
   FavoriteHostIconColor: "",
@@ -59,7 +58,18 @@ export const DEFAULT_SETTINGS = {
     { host: "*", when: "connect", command: "pullskills" },
     { host: "*", when: "disconnect", command: "pushskills" },
   ] as HostScriptEntry[],
+  /**
+   * Avant Remote-SSH : sondes `ssh` locales pour établir le routage (VPN, bastion…).
+   * `HostConnectWarmup` par motif prime sur cette valeur.
+   */
+  ConnectWarmup: false,
+  ConnectWarmupAttempts: 2,
+  ConnectWarmupDelayMs: 1500,
+  HostConnectWarmup: {} as Record<string, boolean>,
 } as const;
+
+export const MAX_CONNECT_WARMUP_ATTEMPTS = 5;
+export const MAX_CONNECT_WARMUP_DELAY_MS = 60_000;
 
 export type IconColorFilterScope = "host" | "folder";
 
@@ -194,8 +204,6 @@ export interface FolderDefaults {
   /** Position des VirtualHost vs hôtes SSH dans la vue par hôte. */
   VirtualHostPosition?: VirtualHostPosition;
   HostIconColors?: Record<string, IconPaletteName>;
-  /** Modèle par alias (ou motif) pour l'ouverture au clic hôte ; `""` = pas de dossier. */
-  HostDefaultFolders?: Record<string, string>;
   IconColorFilters?: IconColorFilter[];
   /** Couleur d'icône pour les alias dans FavoriteHosts (avant HostIconColors et IconColorFilters). */
   FavoriteHostIconColor?: string;
@@ -203,13 +211,26 @@ export interface FolderDefaults {
   RepeatFavoriteHostsInList?: boolean;
   /** Scripts locaux à la connexion / déconnexion SSH (Remote-SSH). */
   HostScripts?: HostScriptEntry[];
+  /** Sondes SSH avant ouverture Remote-SSH (routage lent). */
+  ConnectWarmup?: boolean;
+  ConnectWarmupAttempts?: number;
+  ConnectWarmupDelayMs?: number;
+  /** Par alias ou motif : active ou désactive le warmup pour cet hôte. */
+  HostConnectWarmup?: Record<string, boolean>;
   [key: string]: unknown;
+}
+
+/** Réglages d'un alias sous `folders.<host>` (forme objet JSON). */
+export interface HostFolderSettings {
+  DefaultHostFolder?: string;
 }
 
 export interface FoldersFile {
   $schema?: string;
   defaults?: FolderDefaults;
   folders: Record<string, FolderEntry[]>;
+  /** Extrait de `folders.<alias>` objet ou migration legacy. */
+  hostFolderSettings?: Record<string, HostFolderSettings>;
   local?: LocalFolderEntry[];
 }
 
@@ -497,6 +518,80 @@ function isFolderEntry(value: unknown): value is FolderEntry {
   return typeof entry.path === "string";
 }
 
+function normalizeFolderEntryList(raw: unknown): FolderEntry[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return raw
+    .filter(isFolderEntry)
+    .map((entry) => {
+      const color = parseIconPaletteColor(
+        (entry as FolderEntry & { color?: string }).color
+      );
+      return {
+        path: entry.path,
+        ...(entry.label ? { label: entry.label } : {}),
+        ...(entry.favorite === true ? { favorite: true } : {}),
+        ...(color ? { color } : {}),
+      };
+    });
+}
+
+function parseHostFoldersValue(raw: unknown): {
+  items: FolderEntry[];
+  settings?: HostFolderSettings;
+} {
+  if (Array.isArray(raw)) {
+    return { items: normalizeFolderEntryList(raw) };
+  }
+  if (!raw || typeof raw !== "object") {
+    return { items: [] };
+  }
+  const rec = raw as Record<string, unknown>;
+  const items = normalizeFolderEntryList(rec.items ?? rec.folders ?? rec.entries);
+  if (!Object.prototype.hasOwnProperty.call(rec, "DefaultHostFolder")) {
+    return items.length > 0 ? { items } : { items: [] };
+  }
+  if (typeof rec.DefaultHostFolder !== "string") {
+    return { items };
+  }
+  const trimmed = rec.DefaultHostFolder.trim();
+  if (trimmed) {
+    expandDefaultHostFolderTemplate(trimmed, "user");
+  }
+  return {
+    items,
+    settings: { DefaultHostFolder: trimmed ? trimmed : "" },
+  };
+}
+
+/** Sérialise `folders` (tableau ou bloc réglages + `items`). */
+export function serializeFoldersForJson(
+  data: FoldersFile
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const settings = data.hostFolderSettings ?? {};
+  const hosts = new Set([...Object.keys(data.folders), ...Object.keys(settings)]);
+  for (const host of hosts) {
+    const items = data.folders[host] ?? [];
+    const settingsKey =
+      Object.keys(settings).find((key) => sameHost(key, host)) ?? host;
+    const block = settings[settingsKey];
+    const hasDefault =
+      block &&
+      Object.prototype.hasOwnProperty.call(block, "DefaultHostFolder");
+    if (hasDefault) {
+      out[host] = {
+        DefaultHostFolder: block.DefaultHostFolder ?? "",
+        items,
+      };
+    } else if (items.length > 0) {
+      out[host] = items;
+    }
+  }
+  return out;
+}
+
 function isLocalFolderEntry(value: unknown): value is LocalFolderEntry {
   if (!value || typeof value !== "object") {
     return false;
@@ -601,12 +696,6 @@ function normalizeDefaults(raw: unknown): FolderDefaults | undefined {
   } else {
     delete defaults.HostIconColors;
   }
-  const hostDefaultFolders = normalizeHostDefaultFolders(rec.HostDefaultFolders);
-  if (hostDefaultFolders) {
-    defaults.HostDefaultFolders = hostDefaultFolders;
-  } else {
-    delete defaults.HostDefaultFolders;
-  }
   if (Array.isArray(rec.IconColorFilters)) {
     const filters = rec.IconColorFilters.map((item) =>
       normalizeIconColorFilter(item)
@@ -642,6 +731,27 @@ function normalizeDefaults(raw: unknown): FolderDefaults | undefined {
     ).filter((item): item is HostScriptEntry => item !== undefined);
   } else {
     delete defaults.HostScripts;
+  }
+  if (typeof rec.ConnectWarmup === "boolean") {
+    defaults.ConnectWarmup = rec.ConnectWarmup;
+  } else {
+    delete defaults.ConnectWarmup;
+  }
+  if (typeof rec.ConnectWarmupAttempts === "number") {
+    defaults.ConnectWarmupAttempts = rec.ConnectWarmupAttempts;
+  } else {
+    delete defaults.ConnectWarmupAttempts;
+  }
+  if (typeof rec.ConnectWarmupDelayMs === "number") {
+    defaults.ConnectWarmupDelayMs = rec.ConnectWarmupDelayMs;
+  } else {
+    delete defaults.ConnectWarmupDelayMs;
+  }
+  const hostConnectWarmup = normalizeHostConnectWarmup(rec.HostConnectWarmup);
+  if (hostConnectWarmup) {
+    defaults.HostConnectWarmup = hostConnectWarmup;
+  } else {
+    delete defaults.HostConnectWarmup;
   }
   return Object.keys(defaults).length > 0 ? defaults : undefined;
 }
@@ -723,35 +833,29 @@ export function normalizeIconColorFilter(
   return filter;
 }
 
-export function normalizeHostDefaultFolders(
+export function normalizeHostConnectWarmup(
   raw: unknown
-): Record<string, string> | undefined {
+): Record<string, boolean> | undefined {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return undefined;
   }
-  const out: Record<string, string> = {};
+  const out: Record<string, boolean> = {};
   for (const [key, value] of Object.entries(raw)) {
     const pattern = key.trim();
-    if (!pattern || typeof value !== "string") {
+    if (!pattern || typeof value !== "boolean") {
       continue;
     }
-    const trimmed = value.trim();
-    if (!trimmed) {
-      out[pattern] = "";
-      continue;
-    }
-    expandDefaultHostFolderTemplate(trimmed, "user");
-    out[pattern] = trimmed;
+    out[pattern] = value;
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-/** `false` = connexion sans dossier pour cet hôte ; chaîne = modèle ; `undefined` = pas d'entrée. */
-export function hostDefaultFolderOverride(
+/** `HostConnectWarmup` : première entrée dont le motif correspond. */
+export function hostConnectWarmupOverride(
   data: FoldersFile | undefined,
   alias: string
-): string | false | undefined {
-  const map = data?.defaults?.HostDefaultFolders;
+): boolean | undefined {
+  const map = data?.defaults?.HostConnectWarmup;
   if (!map || typeof map !== "object") {
     return undefined;
   }
@@ -759,16 +863,77 @@ export function hostDefaultFolderOverride(
     if (!hostPatternMatches(key, alias)) {
       continue;
     }
-    if (typeof value !== "string") {
-      continue;
+    if (typeof value === "boolean") {
+      return value;
     }
-    const trimmed = value.trim();
-    if (!trimmed) {
-      return false;
-    }
-    return trimmed;
   }
   return undefined;
+}
+
+/** Vrai si des sondes SSH doivent précéder Remote-SSH pour cet alias. */
+export function connectWarmupEnabled(
+  data: FoldersFile | undefined,
+  alias: string
+): boolean {
+  const override = hostConnectWarmupOverride(data, alias);
+  if (override !== undefined) {
+    return override;
+  }
+  if (data?.defaults?.ConnectWarmup === true) {
+    return true;
+  }
+  return DEFAULT_SETTINGS.ConnectWarmup;
+}
+
+export function connectWarmupOptions(
+  data: FoldersFile | undefined
+): { attempts: number; delayMs: number } {
+  const attemptsRaw = data?.defaults?.ConnectWarmupAttempts;
+  let attempts: number = DEFAULT_SETTINGS.ConnectWarmupAttempts;
+  if (
+    typeof attemptsRaw === "number" &&
+    Number.isFinite(attemptsRaw) &&
+    attemptsRaw >= 1
+  ) {
+    attempts = Math.min(
+      MAX_CONNECT_WARMUP_ATTEMPTS,
+      Math.floor(attemptsRaw)
+    );
+  }
+  const delayRaw = data?.defaults?.ConnectWarmupDelayMs;
+  let delayMs: number = DEFAULT_SETTINGS.ConnectWarmupDelayMs;
+  if (
+    typeof delayRaw === "number" &&
+    Number.isFinite(delayRaw) &&
+    delayRaw >= 0
+  ) {
+    delayMs = Math.min(MAX_CONNECT_WARMUP_DELAY_MS, Math.floor(delayRaw));
+  }
+  return { attempts, delayMs };
+}
+
+/** `false` = connexion sans dossier pour cet hôte ; chaîne = modèle ; `undefined` = pas d'entrée. */
+export function hostDefaultFolderOverride(
+  data: FoldersFile | undefined,
+  alias: string
+): string | false | undefined {
+  const map = data?.hostFolderSettings;
+  if (!map || typeof map !== "object") {
+    return undefined;
+  }
+  const key = Object.keys(map).find((entry) => sameHost(entry, alias));
+  if (!key) {
+    return undefined;
+  }
+  const raw = map[key]?.DefaultHostFolder;
+  if (raw === undefined) {
+    return undefined;
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return false;
+  }
+  return trimmed;
 }
 
 export function normalizeHostIconColors(
@@ -901,22 +1066,34 @@ export function normalizeFileWithMeta(raw: unknown): {
   const foldersRaw = source.folders;
   // `folders` absent ou invalide : on garde quand même `local[]` (VirtualHost).
   const folders: Record<string, FolderEntry[]> = {};
+  const hostFolderSettings: Record<string, HostFolderSettings> = {};
   if (foldersRaw && typeof foldersRaw === "object" && !Array.isArray(foldersRaw)) {
-    for (const [host, list] of Object.entries(foldersRaw)) {
-      if (!Array.isArray(list)) {
+    for (const [host, value] of Object.entries(foldersRaw)) {
+      const parsed = parseHostFoldersValue(value);
+      if (parsed.items.length > 0 || parsed.settings) {
+        folders[host] = parsed.items;
+      }
+      if (parsed.settings) {
+        hostFolderSettings[host] = parsed.settings;
+      }
+    }
+  }
+  const rawDefaults = source.defaults as Record<string, unknown> | undefined;
+  const legacyHostFolders = rawDefaults?.HostDefaultFolders;
+  if (legacyHostFolders && typeof legacyHostFolders === "object") {
+    for (const [host, value] of Object.entries(
+      legacyHostFolders as Record<string, unknown>
+    )) {
+      if (/[*?]/.test(host) || typeof value !== "string") {
         continue;
       }
-      folders[host] = list.filter(isFolderEntry).map((entry) => {
-        const color = parseIconPaletteColor(
-          (entry as FolderEntry & { color?: string }).color
-        );
-        return {
-          path: entry.path,
-          ...(entry.label ? { label: entry.label } : {}),
-          ...(entry.favorite === true ? { favorite: true } : {}),
-          ...(color ? { color } : {}),
-        };
-      });
+      if (hostFolderSettings[host]?.DefaultHostFolder !== undefined) {
+        continue;
+      }
+      const trimmed = value.trim();
+      hostFolderSettings[host] = {
+        DefaultHostFolder: trimmed ? trimmed : "",
+      };
     }
   }
   const localRaw = source.local;
@@ -962,6 +1139,7 @@ export function normalizeFileWithMeta(raw: unknown): {
   return {
     data: {
       folders,
+      ...(Object.keys(hostFolderSettings).length > 0 ? { hostFolderSettings } : {}),
       ...(local.length > 0 ? { local } : {}),
       ...(defaults ? { defaults } : {}),
     },
@@ -1052,7 +1230,7 @@ export async function writeFoldersFile(data: FoldersFile): Promise<void> {
       $schema: RELATIVE_SCHEMA,
       defaults: complete.defaults ?? { ...DEFAULT_SETTINGS },
       local,
-      folders: complete.folders,
+      folders: serializeFoldersForJson(complete),
     },
     null,
     2
@@ -1066,7 +1244,7 @@ export function defaultFolderPath(data: FoldersFile): string | undefined {
   return value || undefined;
 }
 
-/** Modèle d'ouverture au clic hôte : `HostDefaultFolders` prime sur `DefaultHostFolder`. */
+/** Modèle d'ouverture au clic hôte : `folders.<alias>.DefaultHostFolder` prime sur le global. */
 export function defaultHostFolderTemplate(
   data: FoldersFile | undefined,
   alias?: string

@@ -16,7 +16,7 @@ Clé `folders` = alias du `Host` SSH (pas `HostName`). Alias identiques à la ca
 
 ## Entrées dossier
 
-**Distant** (`folders.<alias>[]`) : `path` obligatoire (`/...`, pas de `~`) ; `label`, `favorite`, `color` (palette) optionnels.
+**Distant** : clé `folders.<alias>` = tableau de dossiers **ou** objet `{ "DefaultHostFolder"?, "items": [ … ] }` pour fixer le dossier à la connexion sur cet hôte (vide = sans dossier ; prime sur `defaults.DefaultHostFolder`). Chaque dossier : `path` obligatoire (`/...`, pas de `~`) ; `label`, `favorite`, `color` optionnels.
 
 **Local** (`local[]`) : `VirtualHost` et `path` obligatoires (`~/...` ou absolu) ; `label`, `favorite`, `color` optionnels. Plusieurs lignes peuvent partager un `VirtualHost`.
 
@@ -27,8 +27,7 @@ Clé `folders` = alias du `Host` SSH (pas `HostName`). Alias identiques à la ca
 | Clé | Défaut | Effet |
 | --- | --- | --- |
 | `DefaultFolder` | `""` | Proposition au `+` et pour le libellé ; vide = rien ; indépendant du clic hôte. |
-| `DefaultHostFolder` | `/home/USERNAME` | Dossier ouvert à la connexion directe hôte (fenêtre actuelle / nouvelle) ; `USERNAME` = `User` SSH ou login local ; vide = pas de dossier. |
-| `HostDefaultFolders` | `{}` | Par alias ou motif (`*`, `?`) : modèle qui prime sur `DefaultHostFolder` ; `""` par hôte = connexion sans dossier. |
+| `DefaultHostFolder` | `/home/USERNAME` | Dossier ouvert à la connexion directe hôte (fenêtre actuelle / nouvelle) ; `USERNAME` = `User` SSH ou login local ; vide = pas de dossier. Surcharge par alias dans `folders.<alias>.DefaultHostFolder`. |
 | `RecentLimit` | `20` | Vue derniers accès (1–100). |
 | `SortAlphabetical` | `true` | Tri A-Z (sauf derniers accès). |
 | `GroupSameName` | `true` | Regroupement familles de noms en vue A-Z. |
@@ -41,6 +40,10 @@ Clé `folders` = alias du `Host` SSH (pas `HostName`). Alias identiques à la ca
 | `VirtualHostPosition` | `alphabet` | `alphabet` \| `top` \| `bottom` ; favoris toujours en tête. |
 | `ActiveColor` | `green` | Conservé dans le JSON ; **sans effet** (voir couleur active ci-dessous). |
 | `HostScripts` | (voir doc) | Commandes shell **locales** à l’ouverture (`connect`) ou la fermeture (`disconnect`) Remote-SSH. `host` = alias exact ou motif. Tableau vide = désactivé. |
+| `ConnectWarmup` | `false` | Avant Remote-SSH : sondes `ssh` locales pour établir le routage (VPN, bastion…). |
+| `ConnectWarmupAttempts` | `2` | Nombre de sondes (1–5). |
+| `ConnectWarmupDelayMs` | `1500` | Pause (ms) entre deux sondes. |
+| `HostConnectWarmup` | `{}` | Par alias ou motif : active ou désactive le warmup ; prime sur le global. |
 
 `HiddenHosts` retire l'hôte ; `FavoriteHosts` ne fait que l'ordre d'affichage.
 

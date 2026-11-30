@@ -12,12 +12,13 @@ export function shellSingleQuote(value: string): string {
   return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
-type SshRunResult = {
+export type SshRunResult = {
   code: number;
   stderr: string;
 };
 
-async function sshRun(
+/** Sonde SSH légère (poste local) ; ne participe pas au multiplex Remote-SSH. */
+export async function sshConnectProbe(
   alias: string,
   remoteCommand: string
 ): Promise<SshRunResult> {
@@ -72,7 +73,7 @@ export async function remoteDirExists(
   remotePath: string
 ): Promise<boolean> {
   const code = (
-    await sshRun(alias, `test -d ${shellSingleQuote(remotePath)}`)
+    await sshConnectProbe(alias, `test -d ${shellSingleQuote(remotePath)}`)
   ).code;
   return code === 0;
 }
@@ -88,7 +89,7 @@ export async function createRemoteLeafDirectory(
   if (normalized === "/") {
     throw new Error(vscode.l10n.t("Cannot create the filesystem root."));
   }
-  const probe = await sshRun(alias, "true");
+  const probe = await sshConnectProbe(alias, "true");
   if (probe.code !== 0) {
     throw new Error(
       vscode.l10n.t(
@@ -98,7 +99,7 @@ export async function createRemoteLeafDirectory(
       )
     );
   }
-  const created = await sshRun(
+  const created = await sshConnectProbe(
     alias,
     `mkdir -p ${shellSingleQuote(normalized)}`
   );
@@ -112,7 +113,7 @@ export async function createRemoteLeafDirectory(
       )
     );
   }
-  const verified = await sshRun(
+  const verified = await sshConnectProbe(
     alias,
     `test -d ${shellSingleQuote(normalized)}`
   );

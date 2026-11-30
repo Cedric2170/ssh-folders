@@ -16,7 +16,7 @@ File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another
 
 ## Folder entries
 
-**Remote** (`folders.<alias>[]`) : required `path` (`/...`, no `~`); optional `label`, `favorite`, `color` (palette).
+**Remote** : key `folders.<alias>` = folder array **or** object `{ "DefaultHostFolder"?, "items": [ … ] }` to set connect folder for that host (empty = no folder; overrides `defaults.DefaultHostFolder`). Each folder : required `path` (`/...`, no `~`); optional `label`, `favorite`, `color`.
 
 **Local** (`local[]`) : required `VirtualHost` and `path` (`~/...` or absolute); optional `label`, `favorite`, `color`. Multiple rows may share a `VirtualHost`.
 
@@ -27,8 +27,7 @@ File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another
 | Key | Default | Effect |
 | --- | --- | --- |
 | `DefaultFolder` | `""` | Suggestion for `+` and labels ; empty = unset ; unrelated to host connect. |
-| `DefaultHostFolder` | `/home/USERNAME` | Folder opened on direct host connect (current / new window) ; `USERNAME` = SSH `User` or local login ; empty = no folder. |
-| `HostDefaultFolders` | `{}` | Per alias or pattern (`*`, `?`) : template overrides `DefaultHostFolder` ; `""` for a host = connect without folder. |
+| `DefaultHostFolder` | `/home/USERNAME` | Folder on direct host connect (current / new window) ; `USERNAME` = SSH `User` or local login ; empty = no folder. Per-host override in `folders.<alias>.DefaultHostFolder`. |
 | `RecentLimit` | `20` | Recent view size (1–100). |
 | `SortAlphabetical` | `true` | A-Z sort (except recent view). |
 | `GroupSameName` | `true` | Group name families in A-Z view. |
@@ -41,6 +40,10 @@ File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another
 | `VirtualHostPosition` | `alphabet` | `alphabet` \| `top` \| `bottom` ; favorites always first. |
 | `ActiveColor` | `green` | Kept in JSON ; **no effect** (see active color below). |
 | `HostScripts` | (see doc) | **Local** shell on Remote-SSH `connect` / `disconnect`. `host` = exact alias or pattern. Empty array = disabled. |
+| `ConnectWarmup` | `false` | Before Remote-SSH: local `ssh` probes to establish routing (VPN, bastion…). |
+| `ConnectWarmupAttempts` | `2` | Probe count (1–5). |
+| `ConnectWarmupDelayMs` | `1500` | Delay (ms) between probes. |
+| `HostConnectWarmup` | `{}` | Per alias or pattern: enable or disable warmup; overrides global. |
 
 `HiddenHosts` removes the host ; `FavoriteHosts` only affects order.
 

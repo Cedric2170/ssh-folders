@@ -73,5 +73,7 @@
   "Could not create folder {0}: {1}": "No se pudo crear la carpeta {0}: {1}",
   "Create": "Crear",
   "Folder \"{0}\" does not exist on {1}. Create it (including any missing parent folders)?": "La carpeta \"{0}\" no existe en {1}. ¿Crearla (incluidos los padres que falten)?",
-  "Folder \"{0}\" created on {1}.": "Carpeta \"{0}\" creada en {1}."
+  "Folder \"{0}\" created on {1}.": "Carpeta \"{0}\" creada en {1}.",
+  "Warming up SSH route for {0}…": "Preparando la ruta SSH para {0}…",
+  "Attempt {0} of {1}": "Intento {0} de {1}"
 }
