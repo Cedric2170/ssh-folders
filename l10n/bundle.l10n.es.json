@@ -58,6 +58,7 @@
   "Folder not found in configuration.": "Carpeta no encontrada en la configuración.",
   "Local folder not found in configuration.": "Carpeta local no encontrada en la configuración.",
   "Dev mode: refused to write this file. ~/.ssh and the repo are not modified.": "Modo de desarrollo: se rechazó escribir este archivo. ~/.ssh y el repositorio no se modifican.",
+  "SSH - Folders: host script \"{0}\" failed ({1}).": "SSH - Folders: el script de host «{0}» falló ({1}).",
   "just now": "ahora mismo",
   "{0} min ago": "hace {0} min",
   "{0} h ago": "hace {0} h",

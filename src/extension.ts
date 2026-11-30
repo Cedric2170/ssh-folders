@@ -7,6 +7,8 @@ import {
   assertLocalPath,
   assertRemotePath,
   defaultFolderPath,
+  readFoldersFile,
+  resolveDefaultHostFolder,
   ensureFoldersFile,
   expandLocalPath,
   folderLabel,
@@ -16,7 +18,6 @@ import {
   labelFromDefaultFolder,
   listLocalSubdirectories,
   localVirtualHosts,
-  readFoldersFile,
   removeFolderEntry,
   removeLocalFolderEntry,
   renameFolderEntry,
@@ -42,6 +43,7 @@ import {
   reloadHostAliases,
   sameHost,
   sshRemoteAuthority,
+  sshUserForHost,
   suggestedRemoteAddPath,
 } from "./sshConfig";
 import {
@@ -57,6 +59,7 @@ import {
   type OpenTarget,
   type ViewMode,
 } from "./treeProvider";
+import { handleRemoteHostSessionChange } from "./hostScripts";
 import { openRemotePathForHost, watchOpenWindows } from "./openWindows";
 import { initRecentAccess, recordAccess, removeAccess } from "./recentAccess";
 import { initDevMode, isDevMode, prepareDevSandbox } from "./devMode";
@@ -169,8 +172,12 @@ async function openRemoteHost(
   newWindow: boolean
 ): Promise<unknown> {
   const host = await canonicalHostAlias(alias);
-  // Pas de DefaultFolder ici : laisse le sélecteur de dossier libre
-  // (évite un chemin type /opt/docker/... imposé sur un nouvel hôte).
+  const data = await readFoldersFile();
+  const user = await sshUserForHost(host);
+  const remotePath = resolveDefaultHostFolder(data, host, user);
+  if (remotePath) {
+    return openRemoteFolder(host, remotePath, newWindow);
+  }
   await recordAccess({ kind: "host", alias: host });
   return vscode.commands.executeCommand("vscode.newWindow", {
     remoteAuthority: sshRemoteAuthority(host),
@@ -914,7 +921,9 @@ async function activateOnce(
     vscode.window.onDidChangeActiveColorTheme(() => {
       treeProvider.refresh();
     }),
-    watchOpenWindows(context, () => treeProvider.refresh()),
+    watchOpenWindows(context, () => treeProvider.refresh(), (connected, disconnected) =>
+      handleRemoteHostSessionChange(connected, disconnected)
+    ),
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("sshFolders.view")) {
         refresh();

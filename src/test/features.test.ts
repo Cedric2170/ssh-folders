@@ -12,6 +12,9 @@ import {
   DEFAULT_LOCAL_SEED,
   DEFAULT_SETTINGS,
   defaultFolderPath,
+  defaultHostFolderTemplate,
+  expandDefaultHostFolderTemplate,
+  resolveDefaultHostFolder,
   virtualHostPosition,
   expandLocalPath,
   invalidateFoldersCache,
@@ -29,6 +32,8 @@ import {
   removeLocalFolderEntry,
   toTildePath,
   visibleHostAliases,
+  hostScriptsForEvent,
+  hostScriptEntries,
   writeFoldersFile,
   ICON_PALETTE_NAMES,
   parseIconPaletteColor,
@@ -329,6 +334,58 @@ describe("normalizePersistedHostCache", () => {
   });
 });
 
+describe("DefaultHostFolder", () => {
+  it("défaut catalogue et résolution USERNAME", () => {
+    assert.strictEqual(DEFAULT_SETTINGS.DefaultHostFolder, "/home/USERNAME");
+    const data: FoldersFile = {
+      folders: {},
+      defaults: { DefaultHostFolder: "/home/USERNAME" },
+    };
+    assert.strictEqual(
+      resolveDefaultHostFolder(data, "demo-docker", "demo"),
+      "/home/demo"
+    );
+    assert.strictEqual(
+      expandDefaultHostFolderTemplate("/home/USERNAME/work", "alice"),
+      "/home/alice/work"
+    );
+  });
+
+  it("chaîne vide → pas d'ouverture dossier", () => {
+    const data: FoldersFile = {
+      folders: {},
+      defaults: { DefaultHostFolder: "" },
+    };
+    assert.strictEqual(resolveDefaultHostFolder(data, "demo", "demo"), undefined);
+    assert.strictEqual(defaultHostFolderTemplate(data), undefined);
+  });
+
+  it("HostDefaultFolders prime sur le global", () => {
+    const data: FoldersFile = {
+      folders: {},
+      defaults: {
+        DefaultHostFolder: "/home/USERNAME",
+        HostDefaultFolders: {
+          "work-prod": "/opt/work/USERNAME",
+          "demo-web": "",
+        },
+      },
+    };
+    assert.strictEqual(
+      resolveDefaultHostFolder(data, "work-prod", "ops"),
+      "/opt/work/ops"
+    );
+    assert.strictEqual(
+      resolveDefaultHostFolder(data, "demo-web", "demo"),
+      undefined
+    );
+    assert.strictEqual(
+      resolveDefaultHostFolder(data, "demo-docker", "demo"),
+      "/home/demo"
+    );
+  });
+});
+
 describe("suggestedRemoteAddPath", () => {
   it("DefaultFolder vide → dossier IDE ouvert", () => {
     assert.strictEqual(
@@ -390,6 +447,39 @@ describe("HiddenHosts", () => {
       visibleHostAliases(["demo-docker", "hide-ci", "Legacy"], data),
       ["demo-docker"]
     );
+  });
+});
+
+describe("HostScripts", () => {
+  it("sélectionne par motif, when et vide", () => {
+    const data: FoldersFile = {
+      folders: {},
+      defaults: {
+        HostScripts: [
+          { host: "*", when: "connect", command: "pullskills" },
+          { host: "work-*", when: "connect", command: "work-on" },
+          { host: "*", when: "disconnect", command: "pushskills" },
+        ],
+      },
+    };
+    assert.deepStrictEqual(
+      hostScriptsForEvent("demo-docker", "connect", data).map((e) => e.command),
+      ["pullskills"]
+    );
+    assert.deepStrictEqual(
+      hostScriptsForEvent("work-prod", "connect", data).map((e) => e.command),
+      ["pullskills", "work-on"]
+    );
+    assert.deepStrictEqual(
+      hostScriptsForEvent("work-prod", "disconnect", data).map((e) => e.command),
+      ["pushskills"]
+    );
+    const empty: FoldersFile = {
+      folders: {},
+      defaults: { HostScripts: [] },
+    };
+    assert.deepStrictEqual(hostScriptsForEvent("any", "connect", empty), []);
+    assert.ok(hostScriptEntries(undefined).some((e) => e.command === "pullskills"));
   });
 });
 

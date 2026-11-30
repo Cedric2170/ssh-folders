@@ -125,6 +125,16 @@ function readSessions(filePath: string): OpenSession[] | undefined {
   }
 }
 
+function sessionHosts(items: OpenSession[]): string[] {
+  const hosts: string[] = [];
+  for (const item of items) {
+    if (!hosts.some((host) => sameHost(host, item.host))) {
+      hosts.push(item.host);
+    }
+  }
+  return hosts;
+}
+
 function sameSessions(a: OpenSession[], b: OpenSession[]): boolean {
   if (a.length !== b.length) {
     return false;
@@ -141,15 +151,40 @@ function sameSessions(a: OpenSession[], b: OpenSession[]): boolean {
 /** Suit les fenêtres distantes déjà ouvertes, pour les colorier depuis la fenêtre locale. */
 export function watchOpenWindows(
   context: vscode.ExtensionContext,
-  onChange: () => void
+  onChange: () => void,
+  onHostsChanged?: (
+    connected: readonly string[],
+    disconnected: readonly string[]
+  ) => void
 ): vscode.Disposable {
   const filePath = storageFile(context);
+  let primed = false;
   const reload = (): void => {
     const next = readSessions(filePath);
-    if (!next || sameSessions(sessions, next)) {
+    if (!next) {
       return;
     }
+    if (!primed) {
+      primed = true;
+      sessions = next;
+      onChange();
+      return;
+    }
+    if (sameSessions(sessions, next)) {
+      return;
+    }
+    const prevHosts = sessionHosts(sessions);
+    const nextHosts = sessionHosts(next);
     sessions = next;
+    const connected = nextHosts.filter(
+      (host) => !prevHosts.some((prev) => sameHost(prev, host))
+    );
+    const disconnected = prevHosts.filter(
+      (host) => !nextHosts.some((nextHost) => sameHost(nextHost, host))
+    );
+    if (onHostsChanged && (connected.length > 0 || disconnected.length > 0)) {
+      onHostsChanged(connected, disconnected);
+    }
     onChange();
   };
   reload();

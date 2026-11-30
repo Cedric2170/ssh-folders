@@ -50,7 +50,11 @@ Icônes : **server** = hôte SSH · **device-desktop** = VirtualHost local · **
 
 ### Configuration
 
-Documentation : [config (fr)](docs/configuration.fr.md) · [config (en)](docs/configuration.en.md) · [couleurs (fr)](docs/icon-colors.fr.md) · [colors (en)](docs/icon-colors.en.md)
+Documentation :
+
+- [Configuration](docs/configuration.fr.md)
+- [Scripts à la connexion / déconnexion](docs/hostScripts.fr.md)
+- [Couleurs d'icônes](docs/icon-colors.fr.md)
 
 #### 1. Ouvrir le JSON
 
@@ -146,7 +150,11 @@ Icons: **server** = SSH host · **device-desktop** = local VirtualHost · **symb
 
 ### Configuration
 
-Docs : [config (fr)](docs/configuration.fr.md) · [config (en)](docs/configuration.en.md) · [couleurs (fr)](docs/icon-colors.fr.md) · [colors (en)](docs/icon-colors.en.md)
+Documentation:
+
+- [Configuration](docs/configuration.en.md)
+- [Connect / disconnect scripts](docs/hostScripts.en.md)
+- [Icon colors](docs/icon-colors.en.md)
 
 #### 1. Open the JSON
 

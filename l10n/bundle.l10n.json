@@ -72,5 +72,6 @@
   "\"{0}\" added to favorites.": "\"{0}\" added to favorites.",
   "\"{0}\" removed from favorites.": "\"{0}\" removed from favorites.",
   "SSH config file not found: {0}": "SSH config file not found: {0}",
-  "Dev mode: refused to write this file. ~/.ssh and the repo are not modified.": "Dev mode: refused to write this file. ~/.ssh and the repo are not modified."
+  "Dev mode: refused to write this file. ~/.ssh and the repo are not modified.": "Dev mode: refused to write this file. ~/.ssh and the repo are not modified.",
+  "SSH - Folders: host script \"{0}\" failed ({1}).": "SSH - Folders: host script \"{0}\" failed ({1})."
 }

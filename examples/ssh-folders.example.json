@@ -2,6 +2,7 @@
   "$schema": "../schemas/remote-folders.schema.json",
   "defaults": {
     "DefaultFolder": "/opt/docker/projects",
+    "DefaultHostFolder": "/home/USERNAME",
     "RecentLimit": 20,
     "ActiveColor": "green",
     "SortAlphabetical": true,
@@ -13,6 +14,10 @@
     "ArchiveParents": ["_old", "old"],
     "VirtualHostPosition": "top",
     "FavoriteHostIconColor": "gold",
+    "HostDefaultFolders": {
+      "work-prod": "/opt/docker/home/USERNAME",
+      "demo-web": ""
+    },
     "HostIconColors": {
       "demo-docker": "cyan",
       "demo-web": "teal",
@@ -20,6 +25,11 @@
       "Prod": "orange",
       "Dev": "lime"
     },
+    "HostScripts": [
+      { "host": "*", "when": "connect", "command": "bash ~/scripts/remote-sync-pull.sh" },
+      { "host": "*", "when": "disconnect", "command": "bash ~/scripts/remote-sync-push.sh" },
+      { "host": "demo-docker", "when": "connect", "command": "bash ~/scripts/hooks/demo-docker-on-connect.sh" }
+    ],
     "IconColorFilters": [
       { "scope": "host", "name": "work-*", "color": "purple" },
       { "scope": "folder", "path": "*shared*", "color": "green" },

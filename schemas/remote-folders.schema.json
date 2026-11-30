@@ -69,6 +69,19 @@
             }
           ]
         },
+        "DefaultHostFolder": {
+          "description": "Dossier ouvert lors d'une connexion directe à un hôte (Ouvrir dans la fenêtre actuelle / une nouvelle fenêtre). Chaîne vide = connexion sans dossier (comportement Remote-SSH seul). Sinon chemin POSIX absolu ; le jeton `USERNAME` est remplacé par la directive `User` du fichier SSH config, ou le login local.\n\nFolder opened when connecting directly to a host (Open in current / new window). Empty string = connect without a workspace folder. Otherwise absolute POSIX path; the `USERNAME` token is replaced by the SSH config `User` directive, or the local login name.",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^/"
+            }
+          ]
+        },
         "RecentLimit": {
           "type": "integer",
           "minimum": 1,
@@ -160,10 +173,61 @@
           },
           "default": {}
         },
+        "HostDefaultFolders": {
+          "type": "object",
+          "description": "Dossier d'ouverture au clic hôte par clé = alias ou motif (*, ?). Chaîne vide = connexion sans dossier pour cet hôte (désactive le global). Prime sur `DefaultHostFolder`. Jeton `USERNAME` comme pour le global.\n\nConnect folder on host click per key = alias or pattern (`*`, `?`). Empty string = connect without folder for that host (overrides global). Overrides `DefaultHostFolder`. Same `USERNAME` token as global.",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 0
+              },
+              {
+                "type": "string",
+                "pattern": "^/"
+              }
+            ]
+          },
+          "default": {}
+        },
         "FavoriteHostIconColor": {
           "$ref": "#/$defs/iconPaletteColor",
           "default": "",
           "description": "Couleur d'icône pour les alias listés dans FavoriteHosts. Chaîne vide = pas de teinte dédiée. Prime sur HostIconColors et IconColorFilters.\n\nIcon tint for aliases listed in `FavoriteHosts`. Empty string = no dedicated tint. Overrides `HostIconColors` and `IconColorFilters`."
+        },
+        "HostScripts": {
+          "type": "array",
+          "description": "Commandes shell locales sur le poste de base à l’ouverture ou la fermeture d’une fenêtre Remote-SSH (suivi global des fenêtres). `host` = alias exact ou motif `*`, `?` (`*` = tous les hôtes). Plusieurs entrées peuvent correspondre.\n\nLocal shell commands on the base machine when a Remote-SSH window opens or closes (global window tracking). `host` = exact alias or `*`, `?` pattern (`*` = all hosts). Multiple entries may match.",
+          "default": [],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "host",
+              "when",
+              "command"
+            ],
+            "properties": {
+              "host": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Alias Host SSH ou motif (`work*`, `*`, etc.).\n\nSSH `Host` alias or pattern (`work*`, `*`, etc.)."
+              },
+              "when": {
+                "type": "string",
+                "enum": [
+                  "connect",
+                  "disconnect"
+                ],
+                "description": "À la première fenêtre ouverte pour l'hôte (connect) ou quand la dernière se ferme (disconnect).\n\nWhen the first window opens for the host (`connect`) or the last one closes (`disconnect`)."
+              },
+              "command": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Commande exécutée en arrière-plan (`shell: true`, PATH local).\n\nCommand run in the background (`shell: true`, local PATH)."
+              }
+            }
+          }
         },
         "IconColorFilters": {
           "type": "array",

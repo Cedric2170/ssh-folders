@@ -58,6 +58,7 @@
   "Folder not found in configuration.": "Ordner in der Konfiguration nicht gefunden.",
   "Local folder not found in configuration.": "Lokaler Ordner in der Konfiguration nicht gefunden.",
   "Dev mode: refused to write this file. ~/.ssh and the repo are not modified.": "Entwicklungsmodus: Schreiben dieser Datei verweigert. ~/.ssh und das Repo werden nicht geändert.",
+  "SSH - Folders: host script \"{0}\" failed ({1}).": "SSH - Folders: Host-Skript „{0}“ fehlgeschlagen ({1}).",
   "just now": "gerade eben",
   "{0} min ago": "vor {0} Min.",
   "{0} h ago": "vor {0} Std.",

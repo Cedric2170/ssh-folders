@@ -30,9 +30,11 @@ export const MAX_RECENT_LIMIT = 100;
  * Clés écrites dans `defaults` lorsqu'elles manquent dans ssh-folders.json.
  * Chaque nouveau réglage s'ajoute ici, dans le schéma et dans l'exemple.
  * `DefaultFolder: ""` = placeholder documentaire (ignoré à l'exécution tant que vide).
+ * `DefaultHostFolder: ""` = pas de dossier au clic hôte ; sinon chemin POSIX avec `USERNAME`.
  */
 export const DEFAULT_SETTINGS = {
   DefaultFolder: "",
+  DefaultHostFolder: "/home/USERNAME",
   RecentLimit: DEFAULT_RECENT_LIMIT,
   ActiveColor: "green",
   SortAlphabetical: true,
@@ -44,6 +46,7 @@ export const DEFAULT_SETTINGS = {
   /** Position des VirtualHost dans la vue par hôte : top | bottom | alphabet. */
   VirtualHostPosition: "alphabet",
   HostIconColors: {} as Record<string, IconPaletteName>,
+  HostDefaultFolders: {} as Record<string, string>,
   IconColorFilters: [] as IconColorFilter[],
   /** Couleur palette des hôtes dans defaults.FavoriteHosts. "" = désactivé. */
   FavoriteHostIconColor: "",
@@ -52,6 +55,10 @@ export const DEFAULT_SETTINGS = {
    * false = une seule entrée (favoris en tête via le tri).
    */
   RepeatFavoriteHostsInList: false,
+  HostScripts: [
+    { host: "*", when: "connect", command: "pullskills" },
+    { host: "*", when: "disconnect", command: "pushskills" },
+  ] as HostScriptEntry[],
 } as const;
 
 export type IconColorFilterScope = "host" | "folder";
@@ -63,6 +70,17 @@ export interface IconColorFilter {
   path?: string;
   favorite?: boolean;
   archive?: boolean;
+}
+
+export type HostScriptWhen = "connect" | "disconnect";
+
+/** Commande locale exécutée à la connexion ou à la déconnexion SSH (fenêtre de base). */
+export interface HostScriptEntry {
+  /** Alias Host exact, ou motif `*` / `?` (`*` = tous les hôtes). */
+  host: string;
+  when: HostScriptWhen;
+  /** Commande shell (PATH du poste local). */
+  command: string;
 }
 
 export const VIRTUAL_HOST_POSITIONS = ["alphabet", "top", "bottom"] as const;
@@ -161,6 +179,8 @@ const ICON_PALETTE_ALIASES: Record<string, IconPaletteName> = {
 
 export interface FolderDefaults {
   DefaultFolder?: string;
+  /** Ouverture au clic hôte (même / nouvelle fenêtre) ; `USERNAME` = User SSH. Vide = désactivé. */
+  DefaultHostFolder?: string;
   RecentLimit?: number;
   ActiveColor?: string;
   SortAlphabetical?: boolean;
@@ -174,11 +194,15 @@ export interface FolderDefaults {
   /** Position des VirtualHost vs hôtes SSH dans la vue par hôte. */
   VirtualHostPosition?: VirtualHostPosition;
   HostIconColors?: Record<string, IconPaletteName>;
+  /** Modèle par alias (ou motif) pour l'ouverture au clic hôte ; `""` = pas de dossier. */
+  HostDefaultFolders?: Record<string, string>;
   IconColorFilters?: IconColorFilter[];
   /** Couleur d'icône pour les alias dans FavoriteHosts (avant HostIconColors et IconColorFilters). */
   FavoriteHostIconColor?: string;
   /** Dupliquer les hôtes favoris : épingle + position normale dans la liste. */
   RepeatFavoriteHostsInList?: boolean;
+  /** Scripts locaux à la connexion / déconnexion SSH (Remote-SSH). */
+  HostScripts?: HostScriptEntry[];
   [key: string]: unknown;
 }
 
@@ -499,6 +523,17 @@ function normalizeDefaults(raw: unknown): FolderDefaults | undefined {
   } else {
     delete defaults.DefaultFolder;
   }
+  if (typeof rec.DefaultHostFolder === "string") {
+    const trimmed = rec.DefaultHostFolder.trim();
+    if (trimmed) {
+      expandDefaultHostFolderTemplate(trimmed, "user");
+      defaults.DefaultHostFolder = trimmed;
+    } else {
+      defaults.DefaultHostFolder = "";
+    }
+  } else {
+    delete defaults.DefaultHostFolder;
+  }
   if (typeof rec.RecentLimit === "number" && Number.isFinite(rec.RecentLimit)) {
     defaults.RecentLimit = Math.min(
       MAX_RECENT_LIMIT,
@@ -566,6 +601,12 @@ function normalizeDefaults(raw: unknown): FolderDefaults | undefined {
   } else {
     delete defaults.HostIconColors;
   }
+  const hostDefaultFolders = normalizeHostDefaultFolders(rec.HostDefaultFolders);
+  if (hostDefaultFolders) {
+    defaults.HostDefaultFolders = hostDefaultFolders;
+  } else {
+    delete defaults.HostDefaultFolders;
+  }
   if (Array.isArray(rec.IconColorFilters)) {
     const filters = rec.IconColorFilters.map((item) =>
       normalizeIconColorFilter(item)
@@ -594,6 +635,13 @@ function normalizeDefaults(raw: unknown): FolderDefaults | undefined {
     defaults.RepeatFavoriteHostsInList = rec.RepeatFavoriteHostsInList;
   } else {
     delete defaults.RepeatFavoriteHostsInList;
+  }
+  if (Array.isArray(rec.HostScripts)) {
+    defaults.HostScripts = rec.HostScripts.map((item) =>
+      normalizeHostScriptEntry(item)
+    ).filter((item): item is HostScriptEntry => item !== undefined);
+  } else {
+    delete defaults.HostScripts;
   }
   return Object.keys(defaults).length > 0 ? defaults : undefined;
 }
@@ -673,6 +721,54 @@ export function normalizeIconColorFilter(
     return undefined;
   }
   return filter;
+}
+
+export function normalizeHostDefaultFolders(
+  raw: unknown
+): Record<string, string> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return undefined;
+  }
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const pattern = key.trim();
+    if (!pattern || typeof value !== "string") {
+      continue;
+    }
+    const trimmed = value.trim();
+    if (!trimmed) {
+      out[pattern] = "";
+      continue;
+    }
+    expandDefaultHostFolderTemplate(trimmed, "user");
+    out[pattern] = trimmed;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** `false` = connexion sans dossier pour cet hôte ; chaîne = modèle ; `undefined` = pas d'entrée. */
+export function hostDefaultFolderOverride(
+  data: FoldersFile | undefined,
+  alias: string
+): string | false | undefined {
+  const map = data?.defaults?.HostDefaultFolders;
+  if (!map || typeof map !== "object") {
+    return undefined;
+  }
+  for (const [key, value] of Object.entries(map)) {
+    if (!hostPatternMatches(key, alias)) {
+      continue;
+    }
+    if (typeof value !== "string") {
+      continue;
+    }
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return false;
+    }
+    return trimmed;
+  }
+  return undefined;
 }
 
 export function normalizeHostIconColors(
@@ -761,11 +857,14 @@ export function applyMissingDefaults(
     if (Object.prototype.hasOwnProperty.call(raw, key)) {
       continue;
     }
-    defaults[key] = Array.isArray(value)
-      ? [...value]
-      : typeof value === "object" && value !== null
-        ? { ...(value as Record<string, unknown>) }
-        : value;
+    defaults[key] =
+      key === "HostScripts" && Array.isArray(value)
+        ? (value as HostScriptEntry[]).map((item) => ({ ...item }))
+        : Array.isArray(value)
+          ? [...value]
+          : typeof value === "object" && value !== null
+            ? { ...(value as Record<string, unknown>) }
+            : value;
     added = true;
   }
   // `local` toujours présent à l'écriture. Seed Documents seulement si la clé
@@ -967,6 +1066,49 @@ export function defaultFolderPath(data: FoldersFile): string | undefined {
   return value || undefined;
 }
 
+/** Modèle d'ouverture au clic hôte : `HostDefaultFolders` prime sur `DefaultHostFolder`. */
+export function defaultHostFolderTemplate(
+  data: FoldersFile | undefined,
+  alias?: string
+): string | undefined {
+  if (alias) {
+    const override = hostDefaultFolderOverride(data, alias);
+    if (override === false) {
+      return undefined;
+    }
+    if (typeof override === "string") {
+      return override;
+    }
+  }
+  const value = data?.defaults?.DefaultHostFolder?.trim();
+  return value || undefined;
+}
+
+/**
+ * Remplace `USERNAME` dans le modèle par l'utilisateur SSH résolu.
+ * Le placeholder `user` sert uniquement à valider le POSIX au chargement JSON.
+ */
+export function expandDefaultHostFolderTemplate(
+  template: string,
+  sshUser: string
+): string {
+  const user = sshUser.trim() || os.userInfo().username;
+  const expanded = template.replace(/USERNAME/g, user);
+  return assertRemotePath(expanded);
+}
+
+export function resolveDefaultHostFolder(
+  data: FoldersFile | undefined,
+  alias: string,
+  sshUser: string
+): string | undefined {
+  const template = defaultHostFolderTemplate(data, alias);
+  if (!template) {
+    return undefined;
+  }
+  return expandDefaultHostFolderTemplate(template, sshUser);
+}
+
 /** Vrai par défaut. `false` conserve l'ordre du fichier SSH config et du JSON. */
 export function sortAlphabetical(data: FoldersFile | undefined): boolean {
   return data?.defaults?.SortAlphabetical !== false;
@@ -1095,6 +1237,51 @@ export function isArchiveFolderPath(
   }
   return archiveParentNames(data).some(
     (name) => name.localeCompare(parent, "fr", { sensitivity: "base" }) === 0
+  );
+}
+
+const HOST_SCRIPT_WHEN = ["connect", "disconnect"] as const;
+
+function normalizeHostScriptEntry(raw: unknown): HostScriptEntry | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return undefined;
+  }
+  const rec = raw as Record<string, unknown>;
+  if (typeof rec.host !== "string" || typeof rec.command !== "string") {
+    return undefined;
+  }
+  const host = rec.host.trim();
+  const command = rec.command.trim();
+  if (!host || !command) {
+    return undefined;
+  }
+  if (
+    typeof rec.when !== "string" ||
+    !(HOST_SCRIPT_WHEN as readonly string[]).includes(rec.when)
+  ) {
+    return undefined;
+  }
+  return { host, when: rec.when as HostScriptWhen, command };
+}
+
+export function hostScriptEntries(
+  data: FoldersFile | undefined
+): HostScriptEntry[] {
+  const list = data?.defaults?.HostScripts;
+  if (Array.isArray(list)) {
+    return list;
+  }
+  return DEFAULT_SETTINGS.HostScripts.map((item) => ({ ...item }));
+}
+
+/** Entrées dont le motif `host` correspond à l'alias et au moment demandé. */
+export function hostScriptsForEvent(
+  alias: string,
+  when: HostScriptWhen,
+  data: FoldersFile | undefined
+): HostScriptEntry[] {
+  return hostScriptEntries(data).filter(
+    (entry) => entry.when === when && hostPatternMatches(entry.host, alias)
   );
 }
 

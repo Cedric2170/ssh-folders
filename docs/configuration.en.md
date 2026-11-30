@@ -26,7 +26,9 @@ File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another
 
 | Key | Default | Effect |
 | --- | --- | --- |
-| `DefaultFolder` | `""` | Suggestion for `+` and labels ; empty = unset ; no open on host click. |
+| `DefaultFolder` | `""` | Suggestion for `+` and labels ; empty = unset ; unrelated to host connect. |
+| `DefaultHostFolder` | `/home/USERNAME` | Folder opened on direct host connect (current / new window) ; `USERNAME` = SSH `User` or local login ; empty = no folder. |
+| `HostDefaultFolders` | `{}` | Per alias or pattern (`*`, `?`) : template overrides `DefaultHostFolder` ; `""` for a host = connect without folder. |
 | `RecentLimit` | `20` | Recent view size (1–100). |
 | `SortAlphabetical` | `true` | A-Z sort (except recent view). |
 | `GroupSameName` | `true` | Group name families in A-Z view. |
@@ -38,12 +40,17 @@ File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another
 | `ArchiveParents` | `_old`, `old` | Path's **immediate** parent name = archive (grayed, end, separate A-Z). Folder `…/_old` itself is not archive. |
 | `VirtualHostPosition` | `alphabet` | `alphabet` \| `top` \| `bottom` ; favorites always first. |
 | `ActiveColor` | `green` | Kept in JSON ; **no effect** (see active color below). |
+| `HostScripts` | (see doc) | **Local** shell on Remote-SSH `connect` / `disconnect`. `host` = exact alias or pattern. Empty array = disabled. |
 
 `HiddenHosts` removes the host ; `FavoriteHosts` only affects order.
 
 ## Active entry color
 
 Not in JSON : `workbench.colorCustomizations` → `sshFolders.activeForeground` (open connection or folder in this window).
+
+## Connect / disconnect scripts
+
+[hostScripts.en.md](hostScripts.en.md)
 
 ## Icon palette colors
 

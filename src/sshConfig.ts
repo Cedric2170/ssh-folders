@@ -166,6 +166,7 @@ export function defaultFolderKnownOnHost(
  * - `DefaultFolder` connu sur l'hôte (ouvert ou déjà enregistré dessous) → DefaultFolder ;
  * - sinon → dossier IDE ouvert.
  * Le champ reste éditable librement.
+ * (Connexion directe hôte : voir `DefaultHostFolder`, pas `DefaultFolder`.)
  */
 export function suggestedRemoteAddPath(
   defaultFolder: string | undefined,
@@ -538,4 +539,21 @@ async function parseHostAliases(): Promise<string[]> {
 export async function canonicalHostAlias(name: string): Promise<string> {
   const aliases = await listHostAliases();
   return aliases.find((alias) => sameHost(alias, name)) ?? name;
+}
+
+/** Utilisateur SSH pour l'alias (directive `User`, sinon login local). */
+export async function sshUserForHost(alias: string): Promise<string> {
+  const host = await canonicalHostAlias(alias);
+  const configPath = getSshConfigPath();
+  const seen = new Set<string>();
+  const includePatterns: string[] = [];
+  const content = await readWithIncludes(configPath, seen, includePatterns);
+  if (content.trim()) {
+    const parsed = SSHConfig.parse(content);
+    const resolved = parsed.compute(host) as { User?: unknown };
+    if (typeof resolved.User === "string" && resolved.User.trim()) {
+      return resolved.User.trim();
+    }
+  }
+  return os.userInfo().username;
 }

@@ -26,7 +26,9 @@ Clé `folders` = alias du `Host` SSH (pas `HostName`). Alias identiques à la ca
 
 | Clé | Défaut | Effet |
 | --- | --- | --- |
-| `DefaultFolder` | `""` | Proposition au `+` et pour le libellé ; vide = rien ; pas d'ouverture au clic hôte. |
+| `DefaultFolder` | `""` | Proposition au `+` et pour le libellé ; vide = rien ; indépendant du clic hôte. |
+| `DefaultHostFolder` | `/home/USERNAME` | Dossier ouvert à la connexion directe hôte (fenêtre actuelle / nouvelle) ; `USERNAME` = `User` SSH ou login local ; vide = pas de dossier. |
+| `HostDefaultFolders` | `{}` | Par alias ou motif (`*`, `?`) : modèle qui prime sur `DefaultHostFolder` ; `""` par hôte = connexion sans dossier. |
 | `RecentLimit` | `20` | Vue derniers accès (1–100). |
 | `SortAlphabetical` | `true` | Tri A-Z (sauf derniers accès). |
 | `GroupSameName` | `true` | Regroupement familles de noms en vue A-Z. |
@@ -38,12 +40,17 @@ Clé `folders` = alias du `Host` SSH (pas `HostName`). Alias identiques à la ca
 | `ArchiveParents` | `_old`, `old` | Parent **immédiat** du chemin = archive (grisé, fin, A-Z séparé). Le dossier `…/_old` lui-même n'est pas archive. |
 | `VirtualHostPosition` | `alphabet` | `alphabet` \| `top` \| `bottom` ; favoris toujours en tête. |
 | `ActiveColor` | `green` | Conservé dans le JSON ; **sans effet** (voir couleur active ci-dessous). |
+| `HostScripts` | (voir doc) | Commandes shell **locales** à l’ouverture (`connect`) ou la fermeture (`disconnect`) Remote-SSH. `host` = alias exact ou motif. Tableau vide = désactivé. |
 
 `HiddenHosts` retire l'hôte ; `FavoriteHosts` ne fait que l'ordre d'affichage.
 
 ## Couleur d'entrée active
 
 Hors JSON : `workbench.colorCustomizations` → `sshFolders.activeForeground` (connexion ou dossier ouvert dans la fenêtre).
+
+## Scripts connexion / déconnexion
+
+[hostScripts.fr.md](hostScripts.fr.md)
 
 ## Couleurs d'icônes (palette)
 
