@@ -62,7 +62,9 @@ npm run release:main -- --tag
 npm run release:main -- --publish
 ```
 
-Script : `scripts/release-main.sh` (remplace l’arbre de `main` par celui de `dev` via `read-tree`, pas un `merge --squash` — les historiques sont souvent sans ancêtre commun).
+Script : `scripts/release-main.sh` + `scripts/release-main-tree.sh` — `main` ne
+reçoit que le contenu VSIX / docs publiques (`out/`, README, CHANGELOG, `docs/`,
+…), pas le dépôt dev complet (`src/`, tests, scripts, `.cursor/`).
 
 ## Workflow agent
 

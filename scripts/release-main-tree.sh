@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Arbre « main » = contenu Marketplace (comme le VSIX) + docs utilisateur — pas le dépôt dev.
+set -euo pipefail
+
+# Chemins versionnés sur dev à recopier sur main (hors out/, produit par compile).
+release_paths_from_dev() {
+  git ls-tree -r --name-only dev^{tree} | while IFS= read -r path; do
+    case "$path" in
+      src/*|test/*|scripts/*|.cursor/*|.vscode/*|vsix/*) continue ;;
+      AGENTS.md|dev.md|tsconfig.json) continue ;;
+      .editorconfig|.gitattributes|.cursorignore) continue ;;
+      todo.md|todo_*.md) continue ;;
+      backup/*) continue ;;
+      *) printf '%s\n' "$path" ;;
+    esac
+  done
+}
+
+release_path_count() {
+  release_paths_from_dev | wc -l | tr -d ' '
+}
+
+# À lancer depuis la branche main : remplace l’arbre par la sélection + out/ (sans out/test).
+apply_release_tree_from_dev() {
+  if [[ "$(git branch --show-current)" != "main" ]]; then
+    echo "apply_release_tree_from_dev : être sur main." >&2
+    exit 1
+  fi
+  if ! git rev-parse --verify dev >/dev/null 2>&1; then
+    echo "Branche dev introuvable." >&2
+    exit 1
+  fi
+
+  while IFS= read -r f; do
+    [[ -n "$f" ]] || continue
+    git rm -rf -- "$f"
+  done < <(git ls-files 2>/dev/null || true)
+
+  release_paths_from_dev | while IFS= read -r path; do
+    [[ -n "$path" ]] || continue
+    git checkout dev -- "$path"
+  done
+
+  if [[ ! -d out ]] || [[ -z "$(find out -maxdepth 1 -name '*.js' -print -quit 2>/dev/null)" ]]; then
+    echo "out/ manquant ou vide — compiler sur dev avant release (npm run compile)." >&2
+    exit 1
+  fi
+
+  rm -rf out/test
+  git add -f out/
+  git clean -fdX 2>/dev/null || true
+}
+
+print_release_tree_summary() {
+  echo "Contenu prévu sur main (~$(release_path_count) fichiers versionnés + out/*.js) :"
+  echo "  extension : package.json, out/, l10n/, media/, schemas/, examples/"
+  echo "  docs publiques : README.md, CHANGELOG.md, docs/"
+  echo "  exclu : src/, test/, scripts/, .cursor/, dev.md, AGENTS.md, vsix/, …"
+}
+
+# Fichiers présents sur ref mais hors politique main (ex. ancien squash intégral).
+list_main_extra_paths() {
+  local ref="${1:?ref}"
+  git ls-tree -r --name-only "${ref}^{tree}" 2>/dev/null | while IFS= read -r path; do
+    case "$path" in
+      src/*|test/*|scripts/*|.cursor/*|.vscode/*|vsix/*) printf '%s\n' "$path" ;;
+      AGENTS.md|dev.md|tsconfig.json|todo.md|todo_*.md) printf '%s\n' "$path" ;;
+      .editorconfig|.gitattributes|.cursorignore) printf '%s\n' "$path" ;;
+    esac
+  done
+}

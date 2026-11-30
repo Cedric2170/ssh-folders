@@ -6,7 +6,18 @@ Une section déjà présente n'est pas réécrite.
 
 **Ne jamais** recopier ce journal dans `README.md` ou `CHANGELOG.md` : ces fichiers sont publics (Marketplace). Le résumé utilisateur se rédige à la main dans `CHANGELOG.md` ; `npm run package` ne fait que recopier cette section vers **What's New** du README.
 
-<!-- rev:02917adc3154623d8054c263b374fabc17ea7dfc -->
+<!-- rev:bc5dd4f14bc61dfb0efccc872832c20bbc1fda19 -->
+
+## 0.3.2
+
+- tests
+- fix: ordre warmup et ouverture DefaultHostFolder au clic hôte
+- docs: document ConnectWarmup dans README et exemple JSON
+- feat: dossier à la connexion hôte et warmup SSH optionnel
+- feat: scripts locaux à la connexion/déconnexion Remote-SSH (HostScripts)
+- docs(schema): infobulles bilingues FR/EN sur ssh-folders.json
+- feat: favoris hôtes — couleur dédiée et option de doublon en liste
+
 
 ## 0.3.1
 

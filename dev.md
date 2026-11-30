@@ -169,8 +169,10 @@ npm run release:main -- --publish
 `dev` vs `origin/main`, exécute `npm run package` (VSIX + What's New) **sans**
 modifier la branche `main`.
 
-Cela squash `dev` → `main` avec le message `vX.Y.Z`, pousse `main`, et revient
-sur `dev`. Skill Cursor : `release-main`.
+Cela publie sur `main` un commit `vX.Y.Z` avec **uniquement** le visage
+Marketplace (contenu du VSIX : `out/`, l10n, media, docs, …) et les MD
+publics — pas `src/`, tests, scripts, `.cursor/`, `dev.md`, etc. Détail dev
+reste sur `dev`. Skill Cursor : `release-main` (`scripts/release-main-tree.sh`).
 
 ### Marketplace / Open VSX
 

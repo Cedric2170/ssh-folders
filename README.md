@@ -9,15 +9,14 @@ Liste les hôtes SSH et des dossiers distants favoris. Remote-SSH ouvre la conne
 Dernière version uniquement. Historique complet : onglet **Changelog** du Marketplace (`CHANGELOG.md`).
 
 <!-- latest-changelog:start -->
-### 0.3.1
+### 0.3.2
 
-- Favoris : `FavoriteHosts` (teinte `FavoriteHostIconColor`) et `favorite` sur les dossiers (en tête, une entrée par élément).
-- Multi-langue : anglais, français, allemand, espagnol, italien (`package.nls` + `vscode.l10n`).
-- Couleurs d’icônes : palette 20 couleurs, `HostIconColors`, `IconColorFilters` (hôte / chemin).
-- Archives : `ArchiveParents` (`_old` / `old`) — grisées, en fin de liste, sous-projets imbriqués et dépliables.
-- Ajout `+` : chemin proposé via `DefaultFolder` / dossier ouvert ; création du chemin absent (`mkdir -p`, parents inclus), y compris à l’ouverture.
-- `VirtualHostPosition` : placement des groupes locaux vs hôtes SSH.
-- Docs : `docs/configuration.{fr,en}.md`, `docs/icon-colors.{fr,en}.md` ; exemples génériques `demo-*` / `work-*`.
+- Clic hôte (fenêtre actuelle / nouvelle) : ouverture du chemin `defaults.DefaultHostFolder`, surcharge par `folders.<alias>.DefaultHostFolder`.
+- Warmup SSH optionnel avant Remote-SSH (`ConnectWarmup`, `HostConnectWarmup`, tentatives et délai).
+- Scripts locaux à l’ouverture et à la fermeture d’une session Remote-SSH (`defaults.HostScripts`).
+- Favoris hôtes : teinte `FavoriteHostIconColor` ; `RepeatFavoriteHostsInList` pour afficher ou non les favoris aussi dans la liste triée.
+- Schéma JSON : infobulles bilingues (FR puis EN) sur `ssh-folders.json`.
+- Docs : `docs/hostScripts.{fr,en}.md`.
 <!-- latest-changelog:end -->
 
 ## Français

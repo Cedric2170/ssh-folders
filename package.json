@@ -2,7 +2,7 @@
   "name": "ssh-folders",
   "displayName": "%sshFolders.displayName%",
   "description": "%sshFolders.description%",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "publisher": "cedric217",
   "author": "Cédric",
   "license": "SEE LICENSE IN LICENSE",

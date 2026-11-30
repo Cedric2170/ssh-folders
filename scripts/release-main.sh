@@ -9,6 +9,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=release-main-tree.sh
+source "$ROOT/scripts/release-main-tree.sh"
 
 DO_TAG=0
 DO_PUBLISH=0
@@ -20,7 +22,7 @@ for arg in "$@"; do
     --publish) DO_TAG=1; DO_PUBLISH=1 ;;
     -h|--help)
       echo "Usage: npm run release:main [-- --check] [-- --tag] [-- --publish]"
-      echo "  --check    préflight + diff dev/main + npm run package (sans toucher main)"
+      echo "  --check    préflight + aperçu arbre main + npm run package (sans push)"
       echo "  --tag      crée et pousse le tag vX.Y.Z"
       echo "  --publish  tag + npm run publish:vscode + publish:openvsx"
       echo ""
@@ -75,23 +77,26 @@ if [[ "$DO_CHECK" -eq 1 ]]; then
     MAIN_CMP="origin/main"
   fi
 
-  if git diff --quiet "${MAIN_CMP}^{tree}" "dev^{tree}"; then
-    echo "Arbres identiques : rien à squash sur main ($MAIN_CMP)."
-  else
+  echo ""
+  print_release_tree_summary
+  extras="$(list_main_extra_paths "$MAIN_CMP" || true)"
+  if [[ -n "$extras" ]]; then
     echo ""
-    echo "Fichiers qui changeraient sur main (dev vs $MAIN_CMP) :"
-    git diff --stat "$MAIN_CMP" dev || true
-    echo ""
-    if git merge-base --is-ancestor "$MAIN_CMP" dev 2>/dev/null; then
-      echo "Commits sur dev absents de $MAIN_CMP (aperçu) :"
-      git log --oneline "${MAIN_CMP}..dev" | head -25
-      if [[ "$(git rev-list --count "${MAIN_CMP}..dev")" -gt 25 ]]; then
-        echo "  … ($(git rev-list --count "${MAIN_CMP}..dev") commits au total)"
-      fi
-    else
-      echo "(Historiques non liés : seul le diff fichier ci-dessus reflète le squash read-tree.)"
+    echo "Sur $MAIN_CMP aujourd'hui mais retiré à la prochaine release :"
+    echo "$extras" | head -20
+    extra_n="$(echo "$extras" | grep -c . || true)"
+    if [[ "$extra_n" -gt 20 ]]; then
+      echo "  … ($extra_n fichiers au total)"
     fi
   fi
+  echo ""
+  echo "Fichiers publics modifiés sur dev (vs $MAIN_CMP) :"
+  git diff --stat "$MAIN_CMP" dev -- \
+    .vscodeignore CHANGELOG.md README.md LICENSE .gitignore \
+    package.json package-lock.json package.nls.json \
+    package.nls.de.json package.nls.es.json package.nls.fr.json package.nls.it.json \
+    docs examples l10n media schemas 2>/dev/null || true
+  echo "(out/ sera régénéré à la release — non versionné sur dev.)"
 
   echo ""
   echo "→ Génération VSIX + synchro CHANGELOG → README (What's New) + vsix/README"
@@ -113,22 +118,22 @@ if [[ "$DO_CHECK" -eq 1 ]]; then
   exit 0
 fi
 
-echo "→ Release $MSG (squash dev → main)"
+echo "→ Release $MSG (arbre Marketplace sur main, pas le dépôt dev entier)"
+npm run compile
 
 git fetch origin
 git checkout main
 git pull --ff-only origin main
 
-# Remplace l'arbre de main par celui de dev (1 commit), sans merge.
-# Les historiques n'ont souvent plus d'ancêtre commun après des squash
-# successifs : `merge --squash` échoue ou produit des conflits add/add.
-if git diff --quiet "main^{tree}" "dev^{tree}"; then
-  echo "Rien à squash : main a déjà le même contenu que dev."
+apply_release_tree_from_dev
+
+if git diff --cached --quiet && git diff --quiet && [[ -z "$(git status --porcelain)" ]]; then
+  echo "Rien à pousser : main déjà à jour."
   git checkout dev
   exit 0
 fi
 
-git read-tree -u --reset "dev^{tree}"
+git add -A
 git commit -m "$MSG"
 git push origin main
 
