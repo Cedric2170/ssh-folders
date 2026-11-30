@@ -26,7 +26,7 @@ Interface disponible en anglais, français, allemand, espagnol et italien (selon
 
 ### Aperçu
 
-Fichier d'exemple : `examples/ssh-folders.example.json` (+ `examples/ssh-config.example`) — SSH fictifs `demo-*` / `work-*`, locaux `Prod` / `Dev`, archives `_old`/`old`, favoris, couleurs et filtres.
+Fichier d'exemple : [examples/ssh-folders.example.json](examples/ssh-folders.example.json) ([examples/ssh-config.example](examples/ssh-config.example)) — SSH fictifs `demo-*` / `work-*`, locaux `Prod` / `Dev`, archives `_old`/`old`, favoris, couleurs, filtres, scripts et warmup SSH (`ConnectWarmup` / `HostConnectWarmup`).
 
 ![Vue par hôte : hôtes SSH, VirtualHost locaux, couleurs et favoris](media/readme/vue-dossiers-couleurs.png)
 
@@ -64,6 +64,8 @@ Fichier par défaut : `~/.ssh/extensions/ssh-folders.json`
 (autre chemin : réglage `sshFolders.configPath`)
 
 Au premier lancement, l'extension crée le fichier et copie le schéma à côté. Les clés `defaults` manquantes sont ajoutées sans écraser l'existant.
+
+Exemple complet (toutes les options courantes) : [examples/ssh-folders.example.json](examples/ssh-folders.example.json).
 
 #### 2. Minimal utile
 
@@ -107,6 +109,8 @@ Au premier lancement, l'extension crée le fichier et copie le schéma à côté
 | `LastFolder` | `Projects`, `_old` | Libellés placés en fin de liste. |
 | `ArchiveParents` | `_old`, `old` | Parent immédiat → archive (grisé, fin de liste, regroupé à part en A-Z). |
 | `VirtualHostPosition` | `alphabet` | Place des VirtualHost dans la vue par hôte : `alphabet` (mélangés), `top`, `bottom`. Favoris toujours en tête. |
+| `ConnectWarmup` | `false` | Sondes `ssh` locales avant Remote-SSH (routage VPN / bastion). Voir l’exemple et [Configuration](docs/configuration.fr.md). |
+| `HostConnectWarmup` | `{}` | Active ou désactive le warmup par alias ou motif (`work-*`, …) ; prime sur le global. |
 
 Dossiers : `"favorite": true` sur une entrée (ou menu contextuel ★) — en tête sous l’hôte et en tête du tri A-Z.
 
@@ -126,7 +130,7 @@ UI available in English, French, German, Spanish, and Italian (follows the edito
 
 ### Overview
 
-Sample file: `examples/ssh-folders.example.json` (+ `examples/ssh-config.example`) — fictional SSH `demo-*` / `work-*`, local `Prod` / `Dev`, `_old`/`old` archives, favorites, colors and filters.
+Sample file: [examples/ssh-folders.example.json](examples/ssh-folders.example.json) ([examples/ssh-config.example](examples/ssh-config.example)) — fictional SSH `demo-*` / `work-*`, local `Prod` / `Dev`, `_old`/`old` archives, favorites, colors, filters, host scripts and SSH warmup (`ConnectWarmup` / `HostConnectWarmup`).
 
 ![By-host view: SSH hosts, local VirtualHosts, colors and favorites](media/readme/vue-dossiers-couleurs.png)
 
@@ -164,6 +168,8 @@ Default file: `~/.ssh/extensions/ssh-folders.json`
 (other path: `sshFolders.configPath` setting)
 
 On first launch, the extension creates the file and copies the schema next to it. Missing `defaults` keys are added without overwriting existing values.
+
+Full sample (common options): [examples/ssh-folders.example.json](examples/ssh-folders.example.json).
 
 #### 2. Minimal useful example
 
@@ -207,6 +213,8 @@ On first launch, the extension creates the file and copies the schema next to it
 | `LastFolder` | `Projects`, `_old` | Labels kept at the end of lists. |
 | `ArchiveParents` | `_old`, `old` | Immediate parent → archive (grayed, end of lists, separate A-Z groups). |
 | `VirtualHostPosition` | `alphabet` | VirtualHost placement in by-host view: `alphabet` (mixed), `top`, `bottom`. Favorites always first. |
+| `ConnectWarmup` | `false` | Local `ssh` probes before Remote-SSH (VPN / bastion routing). See the sample file and [Configuration](docs/configuration.en.md). |
+| `HostConnectWarmup` | `{}` | Enable or disable warmup per alias or pattern (`work-*`, …); overrides the global flag. |
 
 Folders: `"favorite": true` on an entry (or context menu ★) — top under the host and first in A-Z sort.
 

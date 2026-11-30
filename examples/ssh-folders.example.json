@@ -21,6 +21,12 @@
       "Prod": "orange",
       "Dev": "lime"
     },
+    "ConnectWarmup": false,
+    "ConnectWarmupAttempts": 2,
+    "ConnectWarmupDelayMs": 1500,
+    "HostConnectWarmup": {
+      "work-*": true
+    },
     "HostScripts": [
       { "host": "*", "when": "connect", "command": "bash ~/scripts/remote-sync-pull.sh" },
       { "host": "*", "when": "disconnect", "command": "bash ~/scripts/remote-sync-push.sh" },
