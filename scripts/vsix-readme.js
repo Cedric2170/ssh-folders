@@ -14,6 +14,42 @@ function git(args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
 }
 
+function currentBranch() {
+  try {
+    return git(["branch", "--show-current"]);
+  } catch {
+    return "";
+  }
+}
+
+function countVersionSections(readme) {
+  return readme.split("\n").filter((line) => /^## \d/.test(line)).length;
+}
+
+/** Sur main, vsix/ n'est pas dans Git : recharger le journal depuis dev si tronqué. */
+function seedJournalFromDevIfNeeded() {
+  let text = "";
+  if (fs.existsSync(vsixReadmePath)) {
+    text = fs.readFileSync(vsixReadmePath, "utf8");
+    if (countVersionSections(text) >= 2) {
+      return;
+    }
+  }
+  try {
+    const fromDev = git(["show", "dev:vsix/README.md"]);
+    if (fromDev && countVersionSections(fromDev) >= 2) {
+      fs.mkdirSync(path.dirname(vsixReadmePath), { recursive: true });
+      fs.writeFileSync(
+        vsixReadmePath,
+        fromDev.endsWith("\n") ? fromDev : `${fromDev}\n`,
+        "utf8"
+      );
+    }
+  } catch {
+    // pas de ref dev (hors dépôt)
+  }
+}
+
 function versionOfPackage() {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
   if (!pkg.version || typeof pkg.version !== "string") {
@@ -50,11 +86,13 @@ function extractSectionBody(readme, version) {
 
 /** Journal interne uniquement — jamais pour README / CHANGELOG publics. */
 function commitBullets(fromSha) {
+  const branch = currentBranch();
+  const logRef = branch === "main" ? "dev" : "HEAD";
   let log = "";
   try {
     const args = fromSha
-      ? ["log", `${fromSha}..HEAD`, "--pretty=format:%s"]
-      : ["log", "-20", "--pretty=format:%s"];
+      ? ["log", `${fromSha}..${logRef}`, "--pretty=format:%s"]
+      : ["log", logRef, "-25", "--pretty=format:%s"];
     log = git(args);
   } catch {
     log = "";
@@ -62,7 +100,8 @@ function commitBullets(fromSha) {
   const lines = log
     .split("\n")
     .map((line) => line.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((line) => !/^v\d+\.\d+\.\d+(-\d+)?$/.test(line));
   if (lines.length === 0) {
     return "- Compilation de cette version.\n";
   }
@@ -196,6 +235,7 @@ function syncPublicFromChangelog(version) {
 
 function main() {
   const version = versionOfPackage();
+  seedJournalFromDevIfNeeded();
   // Journal interne seulement (peut lister les commits).
   ensureVsixSection(version);
   // Public : uniquement depuis CHANGELOG.md déjà rédigé.

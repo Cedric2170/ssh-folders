@@ -6,6 +6,8 @@ Une section déjà présente n'est pas réécrite.
 
 **Ne jamais** recopier ce journal dans `README.md` ou `CHANGELOG.md` : ces fichiers sont publics (Marketplace). Le résumé utilisateur se rédige à la main dans `CHANGELOG.md` ; `npm run package` ne fait que recopier cette section vers **What's New** du README.
 
+Le journal complet est versionné sur **`dev`**. Sur **`main`**, `npm run package` le recharge depuis **`dev`** si le fichier local est absent ou tronqué.
+
 <!-- rev:bc5dd4f14bc61dfb0efccc872832c20bbc1fda19 -->
 
 ## 0.3.2
