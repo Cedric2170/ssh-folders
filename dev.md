@@ -157,11 +157,17 @@ Travailler et committer le détail sur **`dev`**. Quand la version `x.y.z` est p
 (`package.json`, `CHANGELOG.md`, What's New) :
 
 ~~~bash
+npm run release:check
+# puis, si tout est bon :
 npm run release:main
 # optionnel :
 npm run release:main -- --tag
 npm run release:main -- --publish
 ~~~
+
+`npm run release:check` valide version / branche `dev`, affiche le diff
+`dev` vs `origin/main`, exécute `npm run package` (VSIX + What's New) **sans**
+modifier la branche `main`.
 
 Cela squash `dev` → `main` avec le message `vX.Y.Z`, pousse `main`, et revient
 sur `dev`. Skill Cursor : `release-main`.

@@ -47,9 +47,14 @@ Avant toute release : relire What's New et CHANGELOG comme un utilisateur Market
 
 ## Commandes
 
+Avant toute release réelle : **`npm run release:check`** (préflight + diff + VSIX, `main` intacte).
+
 Toujours passer **`--tag`** (tag = version). Ajouter `--publish` seulement si l’utilisateur le demande.
 
 ```bash
+# Contrôle sans push main (VSIX + synchro README depuis CHANGELOG)
+npm run release:check
+
 # Squash + commit vX.Y.Z + tag vX.Y.Z + push main, retour sur dev
 npm run release:main -- --tag
 
@@ -67,9 +72,10 @@ Progression:
 - [ ] 2) Aligner package.json si besoin (avec accord)
 - [ ] 3) Rédiger CHANGELOG.md ## x.y.z (public) + What's New = même contenu
 - [ ] 4) Vérifier branche dev + git status propre (fichiers suivis)
-- [ ] 5) npm run release:main -- --tag  (ou --publish si demandé)
-- [ ] 6) Nettoyer todo.md (voir section ci-dessous)
-- [ ] 7) Rapporter commit main, tag vX.Y.Z, branche courante (dev)
+- [ ] 5) npm run release:check (optionnel mais recommandé)
+- [ ] 6) npm run release:main -- --tag  (ou --publish si demandé)
+- [ ] 7) Nettoyer todo.md (voir section ci-dessous)
+- [ ] 8) Rapporter commit main, tag vX.Y.Z, branche courante (dev)
 ```
 
 ## Nettoyage `todo.md`
