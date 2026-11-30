@@ -187,7 +187,9 @@ async function openRemoteHost(
   const user = await sshUserForHost(host);
   const remotePath = resolveDefaultHostFolder(data, host, user);
   if (remotePath) {
-    return openRemoteFolder(host, remotePath, newWindow);
+    return openRemoteFolder(host, remotePath, newWindow, {
+      skipFolderCreate: true,
+    });
   }
   if (!isRemoteHostLiveInWindow(host)) {
     await runConnectWarmupIfNeeded(host, data);
@@ -202,17 +204,10 @@ async function openRemoteHost(
 async function openRemoteFolder(
   alias: string,
   remotePath: string,
-  newWindow: boolean
+  newWindow: boolean,
+  options?: { skipFolderCreate?: boolean }
 ): Promise<unknown> {
   const host = await canonicalHostAlias(alias);
-  const created = await confirmAndCreateProjectFolder({
-    alias: host,
-    folderPath: remotePath,
-    local: false,
-  });
-  if (!created) {
-    return undefined;
-  }
   const data = await readFoldersFile();
   const liveAuthority = vscode.workspace.workspaceFolders?.find((folder) => {
     if (folder.uri.scheme !== "vscode-remote") {
@@ -223,6 +218,16 @@ async function openRemoteFolder(
   })?.uri.authority;
   if (!liveAuthority) {
     await runConnectWarmupIfNeeded(host, data);
+  }
+  if (!options?.skipFolderCreate) {
+    const created = await confirmAndCreateProjectFolder({
+      alias: host,
+      folderPath: remotePath,
+      local: false,
+    });
+    if (!created) {
+      return undefined;
+    }
   }
   await recordAccess({ kind: "folder", alias: host, path: remotePath });
   const uri = vscode.Uri.from({

@@ -7,12 +7,8 @@
 - [x] `+` : si le dossier n'existe pas → pop-up Créer (`mkdir -p`, parents inclus) puis ajout au JSON
 - [x] VirtualHostPosition (`alphabet` | `top` | `bottom`) pour placer les VirtualHost vs hôtes SSH
 
-- Possibilités de lancer un script à la connexion ssh (et aussi la déconnexion)
-  - Le script doit être possible: Par host, pour un filtrage de host (ex: work*) ou tous les hosts (filtrage=* ) 
-  - Crée le premier script à la connexion (All hosts) 
-    Command: pullskills
-  - Crée le premier script à la dé-connexion (All hosts) 
-    Command: pushskills
+- [x] Possibilités de lancer un script à la connexion ssh (et aussi la déconnexion) — `defaults.HostScripts` (motif `host`, `when`, `command` ; défaut `pullskills` / `pushskills` sur `*`)
+- [x] Infobulles schéma JSON : `description` bilingue FR puis EN
 
 - [x] Possibilité de mettre des favoris en haut de liste (pour l'affichage serveur et dossiers) Si un dossier est en favori, il doit quand même apparaitre dans les listes de dossiers normales
 - [x] Il faudrait des graphiques ou couleurs différents pour les distants et locaux
@@ -21,6 +17,8 @@
 - il faut une méthode pour faire un Scan automatique d'un folder distant, par exemple, le folder "Projetcs" distant à pleins de dossiers, il faut remonter cette liste de dossiers dans la json comme folders du serveur concerné.
   - Attention, ne pas prendre en compte les ArchiveParents.
   - Pour les ArchiveParents, mettre uniquement le dossier ArchiveParents, par exemple mettre uniquement "_old"
+- [x] Clic hôte « Open in current/new window » → `defaults.DefaultHostFolder` + surcharge `folders.<alias>.DefaultHostFolder`
+- [x] Warmup SSH avant Remote-SSH (`ConnectWarmup`, `HostConnectWarmup`, tentatives/délai)
 
 # Tri
 
