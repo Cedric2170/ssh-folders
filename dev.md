@@ -176,6 +176,8 @@ reste sur `dev`. Skill Cursor : `release-main` (`scripts/release-main-tree.sh`).
 
 ### Marketplace / Open VSX
 
+**Toujours sur `dev`** (sur `main`, `scripts/` est absent — `git checkout dev` avant publish).
+
 Depuis ce dossier (après release, ou avec `--publish`) :
 
 ~~~bash
