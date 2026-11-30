@@ -2,12 +2,26 @@
 # Arbre « main » = contenu Marketplace (comme le VSIX) + docs utilisateur — pas le dépôt dev.
 set -euo pipefail
 
+# Scripts publish présents sur main (hors VSIX via .vscodeignore scripts/**).
+release_scripts_on_main() {
+  printf '%s\n' \
+    scripts/vsix-readme.js \
+    scripts/prepackage-check.js \
+    scripts/vscode-prepublish.js \
+    scripts/verify-main-package.js
+}
+
 # Chemins versionnés sur dev à recopier sur main (hors out/, produit par compile).
 release_paths_from_dev() {
   git ls-tree -r --name-only dev^{tree} | while IFS= read -r path; do
     case "$path" in
       src/*|test/*|.cursor/*|.vscode/*|vsix/*) continue ;;
-      scripts/release-main.sh|scripts/release-main-tree.sh) continue ;;
+      scripts/*)
+        case "$path" in
+          scripts/vsix-readme.js|scripts/prepackage-check.js|scripts/vscode-prepublish.js|scripts/verify-main-package.js) ;;
+          *) continue ;;
+        esac
+        ;;
       AGENTS.md|dev.md|tsconfig.json) continue ;;
       .editorconfig|.gitattributes|.cursorignore) continue ;;
       todo.md|todo_*.md) continue ;;
@@ -57,7 +71,7 @@ print_release_tree_summary() {
   echo "Contenu prévu sur main (~$(release_path_count) fichiers versionnés + out/*.js) :"
   echo "  extension : package.json, out/, l10n/, media/, schemas/, examples/"
   echo "  docs publiques : README.md, CHANGELOG.md, docs/"
-  echo "  scripts : vsix-readme + prepublish uniquement (pas release-main*.sh)"
+  echo "  scripts : vsix-readme, prepackage-check, vscode-prepublish, verify-main-package"
   echo "  exclu : src/, test/, release scripts, .cursor/, dev.md, AGENTS.md, vsix/, …"
 }
 
@@ -67,7 +81,12 @@ list_main_extra_paths() {
   git ls-tree -r --name-only "${ref}^{tree}" 2>/dev/null | while IFS= read -r path; do
     case "$path" in
       src/*|test/*|.cursor/*|.vscode/*|vsix/*) printf '%s\n' "$path" ;;
-      scripts/release-main.sh|scripts/release-main-tree.sh) printf '%s\n' "$path" ;;
+      scripts/*)
+        case "$path" in
+          scripts/vsix-readme.js|scripts/prepackage-check.js|scripts/vscode-prepublish.js|scripts/verify-main-package.js) ;;
+          *) printf '%s\n' "$path" ;;
+        esac
+        ;;
       AGENTS.md|dev.md|tsconfig.json|todo.md|todo_*.md) printf '%s\n' "$path" ;;
       .editorconfig|.gitattributes|.cursorignore) printf '%s\n' "$path" ;;
     esac

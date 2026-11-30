@@ -25,6 +25,8 @@ if (branch === "main") {
     );
     process.exit(1);
   }
+  require("./verify-main-package.js");
+  console.log("prepackage (main) : arbre OK pour VSIX (pas de src/ ni test/).");
   process.exit(0);
 }
 

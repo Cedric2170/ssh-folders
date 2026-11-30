@@ -20,5 +20,10 @@ if (hasDevTree()) {
   execSync("npm run compile", { stdio: "inherit" });
 } else {
   requireOut();
+  const outTest = "out/test";
+  if (fs.existsSync(outTest)) {
+    fs.rmSync(outTest, { recursive: true, force: true });
+    console.log("vscode:prepublish (main) : out/test retiré.");
+  }
   console.log("vscode:prepublish (main) : out/ versionné, compilation ignorée.");
 }

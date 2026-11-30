@@ -12,7 +12,23 @@ description: >-
 
 ## Objectif
 
-Sur **SSH-Folders** : `dev` garde le détail ; `main` ne reçoit qu’un commit propre `vX.Y.Z`. Le **tag Git est toujours identique à la version** (`v` + `package.json` version).
+Sur **SSH-Folders** : `dev` garde le détail (`src/`, tests, `release-main*.sh`, …) ;
+`main` = **exactement ce qui part dans le VSIX** + MD publics + **4 scripts publish**
+(jamais empaquetés : `.vscodeignore` → `scripts/**`).
+
+**Jamais sur `main`** : `src/`, `test/`, `out/test/`, `scripts/release-main*.sh`, bac à sable dev.
+
+**Tag Git** = `v` + `package.json` version.
+
+## Alignement main ↔ VSIX
+
+| Sur `main` (Git) | Dans le VSIX |
+|------------------|--------------|
+| `out/*.js`, l10n, media, docs, examples, schemas, package.json, README, CHANGELOG | oui |
+| `scripts/vsix-readme.js`, `prepackage-check.js`, `vscode-prepublish.js`, `verify-main-package.js` | non (`scripts/**`) |
+| `src/`, `test/`, `out/test/` | non |
+
+Publication **recommandée depuis `main`** après `npm ci` : `prepackage-check` + `verify-main-package` refusent `src/` ou `test/` présents.
 
 ## Docs publics — règle absolue (tolérance zéro)
 
@@ -39,7 +55,7 @@ Avant toute release : relire What's New et CHANGELOG comme un utilisateur Market
 ## Prérequis (vérifier avant d’exécuter)
 
 1. Version / tag obtenus (étape ci-dessus)
-2. Branche courante = `dev`
+2. Branche courante = `dev` pour **release:main** uniquement
 3. Arbre Git propre (pas de modifications non commitées suivies)
 4. `package.json` → `version` = **`x.y.z`** choisie
 5. `CHANGELOG.md` + **What's New** du `README.md` : résumé public pour cette version (pas de commits / todo)
@@ -47,24 +63,27 @@ Avant toute release : relire What's New et CHANGELOG comme un utilisateur Market
 
 ## Commandes
 
-Avant toute release réelle : **`npm run release:check`** (préflight + diff + VSIX, `main` intacte).
-
-Toujours passer **`--tag`** (tag = version). Ajouter `--publish` seulement si l’utilisateur le demande.
+Avant toute release réelle : **`npm run release:check`** sur `dev` (préflight + VSIX test, `main` intacte).
 
 ```bash
-# Contrôle sans push main (VSIX + synchro README depuis CHANGELOG)
+# dev — contrôle sans push main
 npm run release:check
 
-# Squash + commit vX.Y.Z + tag vX.Y.Z + push main, retour sur dev
+# dev — commit vX.Y.Z sur main + tag + push, retour dev
 npm run release:main -- --tag
 
-# + publish:vscode + publish:openvsx (--publish implique le tag)
+# dev — + publish depuis dev (recompile) si demandé
 npm run release:main -- --publish
+
+# main — publication (recommandé, arbre = release)
+git checkout main && git pull && npm ci
+npm run package          # vsix-readme + vsce, sans tsc
+npm run publish:vscode
+npm run publish:openvsx
 ```
 
-Script : `scripts/release-main.sh` + `scripts/release-main-tree.sh` — `main` ne
-reçoit que le contenu VSIX / docs publiques (`out/`, README, CHANGELOG, `docs/`,
-…), pas le dépôt dev complet (`src/`, tests, scripts, `.cursor/`).
+Scripts : `scripts/release-main.sh`, `scripts/release-main-tree.sh` (dev seulement) ;
+`scripts/prepackage-check.js`, `vscode-prepublish.js`, `verify-main-package.js` (sur `main`).
 
 ## Workflow agent
 
@@ -74,10 +93,10 @@ Progression:
 - [ ] 2) Aligner package.json si besoin (avec accord)
 - [ ] 3) Rédiger CHANGELOG.md ## x.y.z (public) + What's New = même contenu
 - [ ] 4) Vérifier branche dev + git status propre (fichiers suivis)
-- [ ] 5) npm run release:check (optionnel mais recommandé)
-- [ ] 6) npm run release:main -- --tag  (ou --publish si demandé)
-- [ ] 7) Nettoyer todo.md (voir section ci-dessous)
-- [ ] 8) Rapporter commit main, tag vX.Y.Z, branche courante (dev)
+- [ ] 5) npm run release:check (sur dev)
+- [ ] 6) npm run release:main -- --tag  (publish marketplace depuis main ensuite)
+- [ ] 7) Nettoyer todo.md
+- [ ] 8) Sur main : npm ci && publish:vscode + publish:openvsx
 ```
 
 ## Nettoyage `todo.md`
@@ -101,9 +120,7 @@ Ne garder que :
 
 ## Après release
 
-- Continuer sur `dev`
+- Continuer le développement sur `dev`
 - Nettoyer `todo.md` comme ci-dessus
-- Publication Marketplace (recommandé depuis **`main`** après `npm ci`, même binaire que le commit release) :
-  `git checkout main && npm ci && npm run publish:vscode && npm run publish:openvsx`
-  — ou depuis `dev` si besoin (recompile les sources)
+- Publication : **`main`** + `npm ci` + `npm run publish:vscode` + `npm run publish:openvsx`
 - Ne pas force-push `main` ni squash `dev`

@@ -171,8 +171,9 @@ modifier la branche `main`.
 
 Cela publie sur `main` un commit `vX.Y.Z` avec **uniquement** le visage
 Marketplace (contenu du VSIX : `out/`, l10n, media, docs, …) et les MD
-publics — pas `src/`, tests, scripts, `.cursor/`, `dev.md`, etc. Détail dev
-reste sur `dev`. Skill Cursor : `release-main` (`scripts/release-main-tree.sh`).
+publics — pas `src/`, `test/`, `out/test/`, ni `release-main*.sh`. Quatre
+scripts publish sur `main` (hors VSIX). Détail dev reste sur `dev`. Skill :
+`release-main`.
 
 ### Marketplace / Open VSX
 
@@ -186,7 +187,8 @@ npm run publish:vscode
 npm run publish:openvsx
 ~~~
 
-`main` inclut `out/`, `package-lock.json` et les scripts `vsix-readme` / `prepublish` (pas `release-main*.sh`).
+`main` inclut `out/`, `package-lock.json` et les scripts `vsix-readme`, `prepackage-check`, `vscode-prepublish`, `verify-main-package` (exclus du VSIX par `.vscodeignore`).
+`prepackage` refuse `src/`, `test/` ou `out/test/` sur `main`.
 Developpement et `release:main` restent sur `dev`.
 
 Depuis `dev` (build depuis les sources) :
