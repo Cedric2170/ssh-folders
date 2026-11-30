@@ -9,14 +9,14 @@ Liste les hôtes SSH et des dossiers distants favoris. Remote-SSH ouvre la conne
 Dernière version uniquement. Historique complet : onglet **Changelog** du Marketplace (`CHANGELOG.md`).
 
 <!-- latest-changelog:start -->
-### 0.3.1
+### 0.3.2
 
-- Favoris : `FavoriteHosts` et `favorite` sur les dossiers (en tête, toujours visibles dans les listes).
-- Multi-langue : anglais, français, allemand, espagnol, italien.
-- Couleurs d’icônes : palette, `HostIconColors`, `IconColorFilters`.
-- Archives : `ArchiveParents` (`_old` / `old`) — grisées, imbriquées et dépliables.
-- Ajout `+` : chemin proposé (`DefaultFolder` / dossier ouvert) ; création du chemin absent (`mkdir -p`), aussi à l’ouverture.
-- `VirtualHostPosition` pour les groupes locaux ; docs configuration / couleurs d’icônes.
+- Clic hôte (fenêtre actuelle / nouvelle) : ouverture du chemin `defaults.DefaultHostFolder`, surcharge par `folders.<alias>.DefaultHostFolder`.
+- Warmup SSH optionnel avant Remote-SSH (`ConnectWarmup`, `HostConnectWarmup`, tentatives et délai).
+- Scripts locaux à l’ouverture et à la fermeture d’une session Remote-SSH (`defaults.HostScripts`).
+- Favoris hôtes : teinte `FavoriteHostIconColor` ; `RepeatFavoriteHostsInList` pour afficher ou non les favoris aussi dans la liste triée.
+- Schéma JSON : infobulles bilingues (FR puis EN) sur `ssh-folders.json`.
+- Docs : `docs/hostScripts.{fr,en}.md`.
 <!-- latest-changelog:end -->
 
 ## Français
@@ -25,7 +25,7 @@ Interface disponible en anglais, français, allemand, espagnol et italien (selon
 
 ### Aperçu
 
-Fichier d'exemple : `examples/ssh-folders.example.json` (+ `examples/ssh-config.example`) — SSH fictifs `demo-*` / `work-*`, locaux `Prod` / `Dev`, archives `_old`/`old`, favoris, couleurs et filtres.
+Fichier d'exemple : [examples/ssh-folders.example.json](examples/ssh-folders.example.json) ([examples/ssh-config.example](examples/ssh-config.example)) — SSH fictifs `demo-*` / `work-*`, locaux `Prod` / `Dev`, archives `_old`/`old`, favoris, couleurs, filtres, scripts et warmup SSH (`ConnectWarmup` / `HostConnectWarmup`).
 
 ![Vue par hôte : hôtes SSH, VirtualHost locaux, couleurs et favoris](media/readme/vue-dossiers-couleurs.png)
 
@@ -49,7 +49,11 @@ Icônes : **server** = hôte SSH · **device-desktop** = VirtualHost local · **
 
 ### Configuration
 
-Documentation : [config (fr)](docs/configuration.fr.md) · [config (en)](docs/configuration.en.md) · [couleurs (fr)](docs/icon-colors.fr.md) · [colors (en)](docs/icon-colors.en.md)
+Documentation :
+
+- [Configuration](docs/configuration.fr.md)
+- [Scripts à la connexion / déconnexion](docs/hostScripts.fr.md)
+- [Couleurs d'icônes](docs/icon-colors.fr.md)
 
 #### 1. Ouvrir le JSON
 
@@ -59,6 +63,8 @@ Fichier par défaut : `~/.ssh/extensions/ssh-folders.json`
 (autre chemin : réglage `sshFolders.configPath`)
 
 Au premier lancement, l'extension crée le fichier et copie le schéma à côté. Les clés `defaults` manquantes sont ajoutées sans écraser l'existant.
+
+Exemple complet (toutes les options courantes) : [examples/ssh-folders.example.json](examples/ssh-folders.example.json).
 
 #### 2. Minimal utile
 
@@ -97,11 +103,15 @@ Au premier lancement, l'extension crée le fichier et copie le schéma à côté
 | `GroupSameName` | `true` | Regroupe les noms proches en vue A-Z. |
 | `HiddenHosts` | `[]` | Masque des alias (`hide*`, …). |
 | `FavoriteHosts` | `[]` | Hôtes / VirtualHost en tête de la vue par hôte. |
+| `RepeatFavoriteHostsInList` | `false` | Doublon volontaire : favoris épinglés + liste complète (`false` = une entrée). |
+| `FavoriteHostIconColor` | `""` | Couleur des hôtes favoris (prime sur `HostIconColors` et filtres). |
 | `LastFolder` | `Projects`, `_old` | Libellés placés en fin de liste. |
 | `ArchiveParents` | `_old`, `old` | Parent immédiat → archive (grisé, fin de liste, regroupé à part en A-Z). |
 | `VirtualHostPosition` | `alphabet` | Place des VirtualHost dans la vue par hôte : `alphabet` (mélangés), `top`, `bottom`. Favoris toujours en tête. |
+| `ConnectWarmup` | `false` | Sondes `ssh` locales avant Remote-SSH (routage VPN / bastion). Voir l’exemple et [Configuration](docs/configuration.fr.md). |
+| `HostConnectWarmup` | `{}` | Active ou désactive le warmup par alias ou motif (`work-*`, …) ; prime sur le global. |
 
-Dossiers : `"favorite": true` sur une entrée (ou menu contextuel ★) — en tête sous l’hôte, groupe **Favoris** en A-Z, et toujours dans la liste normale.
+Dossiers : `"favorite": true` sur une entrée (ou menu contextuel ★) — en tête sous l’hôte et en tête du tri A-Z.
 
 #### 4. Couleur de l'entrée active
 
@@ -119,7 +129,7 @@ UI available in English, French, German, Spanish, and Italian (follows the edito
 
 ### Overview
 
-Sample file: `examples/ssh-folders.example.json` (+ `examples/ssh-config.example`) — fictional SSH `demo-*` / `work-*`, local `Prod` / `Dev`, `_old`/`old` archives, favorites, colors and filters.
+Sample file: [examples/ssh-folders.example.json](examples/ssh-folders.example.json) ([examples/ssh-config.example](examples/ssh-config.example)) — fictional SSH `demo-*` / `work-*`, local `Prod` / `Dev`, `_old`/`old` archives, favorites, colors, filters, host scripts and SSH warmup (`ConnectWarmup` / `HostConnectWarmup`).
 
 ![By-host view: SSH hosts, local VirtualHosts, colors and favorites](media/readme/vue-dossiers-couleurs.png)
 
@@ -143,7 +153,11 @@ Icons: **server** = SSH host · **device-desktop** = local VirtualHost · **symb
 
 ### Configuration
 
-Docs : [config (fr)](docs/configuration.fr.md) · [config (en)](docs/configuration.en.md) · [couleurs (fr)](docs/icon-colors.fr.md) · [colors (en)](docs/icon-colors.en.md)
+Documentation:
+
+- [Configuration](docs/configuration.en.md)
+- [Connect / disconnect scripts](docs/hostScripts.en.md)
+- [Icon colors](docs/icon-colors.en.md)
 
 #### 1. Open the JSON
 
@@ -153,6 +167,8 @@ Default file: `~/.ssh/extensions/ssh-folders.json`
 (other path: `sshFolders.configPath` setting)
 
 On first launch, the extension creates the file and copies the schema next to it. Missing `defaults` keys are added without overwriting existing values.
+
+Full sample (common options): [examples/ssh-folders.example.json](examples/ssh-folders.example.json).
 
 #### 2. Minimal useful example
 
@@ -191,11 +207,15 @@ On first launch, the extension creates the file and copies the schema next to it
 | `GroupSameName` | `true` | Groups similar names in the A-Z view. |
 | `HiddenHosts` | `[]` | Hides aliases (`hide*`, …). |
 | `FavoriteHosts` | `[]` | Hosts / VirtualHosts pinned at the top of the by-host view. |
+| `RepeatFavoriteHostsInList` | `false` | Pin favorites and repeat them in the sorted list (`false` = single entry). |
+| `FavoriteHostIconColor` | `""` | Tint for favorite hosts (beats `HostIconColors` and filters). |
 | `LastFolder` | `Projects`, `_old` | Labels kept at the end of lists. |
 | `ArchiveParents` | `_old`, `old` | Immediate parent → archive (grayed, end of lists, separate A-Z groups). |
 | `VirtualHostPosition` | `alphabet` | VirtualHost placement in by-host view: `alphabet` (mixed), `top`, `bottom`. Favorites always first. |
+| `ConnectWarmup` | `false` | Local `ssh` probes before Remote-SSH (VPN / bastion routing). See the sample file and [Configuration](docs/configuration.en.md). |
+| `HostConnectWarmup` | `{}` | Enable or disable warmup per alias or pattern (`work-*`, …); overrides the global flag. |
 
-Folders: `"favorite": true` on an entry (or context menu ★) — top under the host, **Favorites** group in A-Z, and still in the normal list.
+Folders: `"favorite": true` on an entry (or context menu ★) — top under the host and first in A-Z sort.
 
 #### 4. Active entry color
 

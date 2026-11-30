@@ -1,10 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "SSH - Folders",
-  "description": "Dossiers distants favoris (alias Host SSH) et dossiers locaux du poste de base (local[].VirtualHost).",
+  "description": "Dossiers distants favoris (alias Host SSH) et dossiers locaux du poste de base (local[].VirtualHost).\n\nFavorite remote folders (SSH `Host` aliases) and local folders on the base machine (`local[].VirtualHost`).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["folders"],
+  "required": [
+    "folders"
+  ],
   "$defs": {
     "iconPaletteColor": {
       "type": "string",
@@ -44,6 +46,33 @@
         "amber",
         "ambre"
       ]
+    },
+    "remoteFolderEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Libellé affiché. Si omis, le nom du dossier est utilisé.\n\nDisplay label. If omitted, the folder name is used."
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^/",
+          "description": "Chemin POSIX absolu sur l'hôte distant (pas de ~).\n\nAbsolute POSIX path on the remote host (no `~`)."
+        },
+        "favorite": {
+          "type": "boolean",
+          "default": false,
+          "description": "Si vrai, le dossier est épinglé en tête sous l'hôte et dans un groupe Favoris en vue A-Z (tout en restant dans la liste normale).\n\nIf `true`, pinned at the top under the host and in a Favorites group in A-Z view (still listed normally)."
+        },
+        "color": {
+          "$ref": "#/$defs/iconPaletteColor",
+          "description": "Couleur d'icône (palette).\n\nIcon color (palette)."
+        }
+      }
     }
   },
   "properties": {
@@ -52,10 +81,23 @@
     },
     "defaults": {
       "type": "object",
-      "description": "Paramètres globaux, valables pour tous les hôtes. On peut y ajouter des clés plus tard.",
+      "description": "Paramètres globaux, valables pour tous les hôtes. On peut y ajouter des clés plus tard.\n\nGlobal settings for all hosts. More keys may be added later.",
       "properties": {
         "DefaultFolder": {
-          "description": "Chemin POSIX proposé par défaut à l'ajout d'un dossier via + (préremplissage éditable librement) et pour suggérer le libellé (pas de ~). Chaîne vide = non défini (ignoré). N'ouvre pas automatiquement au clic sur un hôte.",
+          "description": "Chemin POSIX proposé par défaut à l'ajout d'un dossier via + (préremplissage éditable librement) et pour suggérer le libellé (pas de ~). Chaîne vide = non défini (ignoré). N'ouvre pas automatiquement au clic sur un hôte.\n\nDefault POSIX path when adding a folder with + (editable prefill) and to suggest the label (no `~`). Empty string = unset (ignored). Does not open automatically when clicking a host.",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^/"
+            }
+          ]
+        },
+        "DefaultHostFolder": {
+          "description": "Dossier ouvert lors d'une connexion directe à un hôte (Ouvrir dans la fenêtre actuelle / une nouvelle fenêtre). Chaîne vide = connexion sans dossier (comportement Remote-SSH seul). Sinon chemin POSIX absolu ; le jeton `USERNAME` est remplacé par la directive `User` du fichier SSH config, ou le login local.\n\nFolder opened when connecting directly to a host (Open in current / new window). Empty string = connect without a workspace folder. Otherwise absolute POSIX path; the `USERNAME` token is replaced by the SSH config `User` directive, or the local login name.",
           "anyOf": [
             {
               "type": "string",
@@ -72,62 +114,61 @@
           "minimum": 1,
           "maximum": 100,
           "default": 20,
-          "description": "Nombre de derniers accès affichés dans la vue correspondante (1 à 100, 20 par défaut)."
+          "description": "Nombre de derniers accès affichés dans la vue correspondante (1 à 100, 20 par défaut).\n\nNumber of recent entries shown in the recent view (1–100, default 20)."
         },
         "SortAlphabetical": {
           "type": "boolean",
           "default": true,
-          "description": "Trie les hôtes SSH, les dossiers sous chaque hôte et la liste des dossiers. Vrai par défaut. La vue derniers accès reste triée par date de connexion."
+          "description": "Trie les hôtes SSH, les dossiers sous chaque hôte et la liste des dossiers. Vrai par défaut. La vue derniers accès reste triée par date de connexion.\n\nSorts SSH hosts, folders under each host, and the folder list. Default `true`. The recent view stays sorted by last access time."
         },
         "GroupSameName": {
           "type": "boolean",
           "default": true,
-          "description": "Dans la vue dossiers A-Z, regroupe les dossiers d'une même famille (ex. app-one et app-one-dev). Vrai par défaut. false affiche chaque dossier séparément."
+          "description": "Dans la vue dossiers A-Z, regroupe les dossiers d'une même famille (ex. app-one et app-one-dev). Vrai par défaut. false affiche chaque dossier séparément.\n\nIn the A-Z folder view, groups folders in the same name family (e.g. `app-one` and `app-one-dev`). Default `true`. `false` shows each folder separately."
         },
         "HiddenHosts": {
           "type": "array",
           "default": [],
-          "description": "Alias Host SSH à masquer dans l'arbre et le choix d'hôte. Correspondance sans casse. Jokers * et ? acceptés. Exemple : [\"hide*\", \"tmp-*\"].",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
+          "description": "Alias Host SSH à masquer dans l'arbre et le choix d'hôte. Correspondance sans casse. Jokers * et ? acceptés. Exemple : [\"hide*\", \"tmp-*\"].\n\nSSH `Host` aliases to hide in the tree and host picker. Case-insensitive. Wildcards `*` and `?`. Example: `[\"hide*\", \"tmp-*\"]`."
+        },
+        "RepeatFavoriteHostsInList": {
+          "type": "boolean",
+          "default": false,
+          "description": "Vue par hôte : si vrai, groupe Favoris en tête et chaque hôte favori apparaît aussi dans la liste triée en dessous. Si faux, une seule entrée par hôte (favoris remontés par le tri).\n\nBy-host view: if `true`, a Favorites group at the top and each favorite host also appears in the sorted list below. If `false`, one entry per host (favorites rise via sort)."
         },
         "FavoriteHosts": {
           "type": "array",
           "default": [],
-          "description": "Alias Host SSH ou VirtualHost épinglés en tête de la vue par hôte (icône étoile). Correspondance sans casse. Liste vide par défaut.",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
+          "description": "Alias Host SSH ou VirtualHost épinglés en tête de la vue par hôte (icône étoile). Correspondance sans casse. Liste vide par défaut.\n\nSSH `Host` aliases or VirtualHosts pinned at the top of the by-host view (star icon). Case-insensitive. Empty by default."
         },
         "LastFolder": {
           "type": "array",
-          "default": ["Projects", "_old"],
-          "description": "Libellés de dossiers placés en fin de liste (vue par hôte et vue A-Z). Correspondance sans casse avec le label affiché. L'ordre du tableau fixe l'ordre relatif en bas de liste. Par défaut : Projects puis _old.",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
+          "default": [
+            "Projects",
+            "_old"
+          ],
+          "description": "Libellés de dossiers placés en fin de liste (vue par hôte et vue A-Z). Correspondance sans casse avec le label affiché. L'ordre du tableau fixe l'ordre relatif en bas de liste. Par défaut : Projects puis _old.\n\nFolder labels placed at the end of the list (by-host and A-Z views). Case-insensitive match on the displayed label. Array order sets relative order at the bottom. Default: `Projects` then `_old`."
         },
         "ArchiveParents": {
           "type": "array",
-          "default": ["_old", "old"],
-          "description": "Noms de dossier parent qui marquent une entrée comme archive/inactif. Correspondance sans casse avec le nom du parent immédiat du chemin (ex. /opt/docker/projects/_old/legacy). Ces dossiers sont grisés, regroupés à part en vue A-Z, et placés en fin de liste (après LastFolder). Par défaut : _old et old.",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
+          "default": [
+            "_old",
+            "old"
+          ],
+          "description": "Noms de dossier parent qui marquent une entrée comme archive/inactif. Correspondance sans casse avec le nom du parent immédiat du chemin (ex. /opt/docker/projects/_old/legacy). Ces dossiers sont grisés, regroupés à part en vue A-Z, et placés en fin de liste (après LastFolder). Par défaut : _old et old.\n\nParent folder names that mark an entry as archive/inactive. Case-insensitive match on the path's immediate parent (e.g. `/opt/docker/projects/_old/legacy`). Grayed out, grouped separately in A-Z view, listed after `LastFolder`. Default: `_old` and `old`."
         },
         "VirtualHostPosition": {
           "type": "string",
-          "enum": ["alphabet", "top", "bottom"],
+          "enum": [
+            "alphabet",
+            "top",
+            "bottom"
+          ],
           "default": "alphabet",
-          "description": "Position des VirtualHost (local[]) dans la vue par hôte. alphabet = mélangés aux hôtes SSH (tri A-Z si SortAlphabetical). top = VirtualHost au-dessus des hôtes SSH. bottom = VirtualHost en dessous. Les favoris restent en tête dans tous les cas."
+          "description": "Position des VirtualHost (local[]) dans la vue par hôte. alphabet = mélangés aux hôtes SSH (tri A-Z si SortAlphabetical). top = VirtualHost au-dessus des hôtes SSH. bottom = VirtualHost en dessous. Les favoris restent en tête dans tous les cas.\n\nPosition of VirtualHosts (`local[]`) in the by-host view. `alphabet` = mixed with SSH hosts (A-Z if `SortAlphabetical`). `top` = VirtualHosts above SSH hosts. `bottom` = below. Favorites stay at the top in all cases."
         },
         "ActiveColor": {
-          "description": "Valeur historique conservée dans le JSON. La couleur affichée vient de la couleur de thème sshFolders.activeForeground (Settings → workbench.colorCustomizations), pas de ce champ.",
+          "description": "Valeur historique conservée dans le JSON. La couleur affichée vient de la couleur de thème sshFolders.activeForeground (Settings → workbench.colorCustomizations), pas de ce champ.\n\nLegacy value kept in JSON. Displayed active color comes from theme key `sshFolders.activeForeground` (Settings → `workbench.colorCustomizations`), not this field.",
           "default": "green",
           "anyOf": [
             {
@@ -153,24 +194,96 @@
         },
         "HostIconColors": {
           "type": "object",
-          "description": "Couleur par clé = alias Host ou VirtualHost (exact ou motif *, ?). Pas les chemins de dossiers — utiliser IconColorFilters avec scope folder et path pour *shared*, etc.",
+          "description": "Couleur par clé = alias Host ou VirtualHost (exact ou motif *, ?). Pas les chemins de dossiers — utiliser IconColorFilters avec scope folder et path pour *shared*, etc.\n\nColor per key = `Host` alias or VirtualHost (exact or `*`, `?` pattern). Not folder paths — use `IconColorFilters` with `scope` `folder` and `path` for `*shared*`, etc.",
           "additionalProperties": {
             "$ref": "#/$defs/iconPaletteColor"
           },
           "default": {}
         },
-        "IconColorFilters": {
+        "FavoriteHostIconColor": {
+          "$ref": "#/$defs/iconPaletteColor",
+          "default": "",
+          "description": "Couleur d'icône pour les alias listés dans FavoriteHosts. Chaîne vide = pas de teinte dédiée. Prime sur HostIconColors et IconColorFilters.\n\nIcon tint for aliases listed in `FavoriteHosts`. Empty string = no dedicated tint. Overrides `HostIconColors` and `IconColorFilters`."
+        },
+        "ConnectWarmup": {
+          "type": "boolean",
+          "default": false,
+          "description": "Avant d'ouvrir une fenêtre Remote-SSH depuis SSH - Folders : lance des sondes `ssh` locales (`true` sans effet retourné) pour établir le routage (VPN, bastion…). `HostConnectWarmup` par motif prime sur cette valeur.\n\nBefore SSH - Folders opens a Remote-SSH window: run local `ssh` probes (outcome ignored) to establish routing (VPN, bastion…). Per-pattern `HostConnectWarmup` overrides this flag."
+        },
+        "ConnectWarmupAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "default": 2,
+          "description": "Nombre de sondes SSH par warmup (1 à 5). Ignoré si le warmup est désactivé pour l'hôte.\n\nNumber of SSH probes per warmup (1–5). Ignored when warmup is off for the host."
+        },
+        "ConnectWarmupDelayMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000,
+          "default": 1500,
+          "description": "Pause en millisecondes entre deux sondes (0 à 60 000). Ignoré si `ConnectWarmupAttempts` vaut 1.\n\nDelay in milliseconds between probes (0–60 000). Ignored when `ConnectWarmupAttempts` is 1."
+        },
+        "HostConnectWarmup": {
+          "type": "object",
+          "description": "Warmup par clé = alias ou motif (`*`, `?`). La première entrée correspondante prime sur `ConnectWarmup`.\n\nWarmup per key = alias or pattern (`*`, `?`). First matching entry overrides `ConnectWarmup`.",
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "default": {}
+        },
+        "HostScripts": {
           "type": "array",
-          "description": "Filtres de couleur d'icône (ordre = priorité, premier match).",
+          "description": "Commandes shell locales sur le poste de base à l’ouverture ou la fermeture d’une fenêtre Remote-SSH (suivi global des fenêtres). `host` = alias exact ou motif `*`, `?` (`*` = tous les hôtes). Plusieurs entrées peuvent correspondre.\n\nLocal shell commands on the base machine when a Remote-SSH window opens or closes (global window tracking). `host` = exact alias or `*`, `?` pattern (`*` = all hosts). Multiple entries may match.",
           "default": [],
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["scope", "color"],
+            "required": [
+              "host",
+              "when",
+              "command"
+            ],
+            "properties": {
+              "host": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Alias Host SSH ou motif (`work*`, `*`, etc.).\n\nSSH `Host` alias or pattern (`work*`, `*`, etc.)."
+              },
+              "when": {
+                "type": "string",
+                "enum": [
+                  "connect",
+                  "disconnect"
+                ],
+                "description": "À la première fenêtre ouverte pour l'hôte (connect) ou quand la dernière se ferme (disconnect).\n\nWhen the first window opens for the host (`connect`) or the last one closes (`disconnect`)."
+              },
+              "command": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Commande exécutée en arrière-plan (`shell: true`, PATH local).\n\nCommand run in the background (`shell: true`, local PATH)."
+              }
+            }
+          }
+        },
+        "IconColorFilters": {
+          "type": "array",
+          "description": "Filtres de couleur d'icône (ordre = priorité, premier match).\n\nIcon color filters (array order = priority, first match wins).",
+          "default": [],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "scope",
+              "color"
+            ],
             "properties": {
               "scope": {
                 "type": "string",
-                "enum": ["host", "folder"]
+                "enum": [
+                  "host",
+                  "folder"
+                ]
               },
               "color": {
                 "$ref": "#/$defs/iconPaletteColor"
@@ -178,12 +291,12 @@
               "name": {
                 "type": "string",
                 "minLength": 1,
-                "description": "Motif sur l'alias (hôte ou parent du dossier). Jokers * et ?."
+                "description": "Motif sur l'alias (hôte ou parent du dossier). Jokers * et ?.\n\nPattern on alias (host or folder parent). Wildcards `*` and `?`."
               },
               "path": {
                 "type": "string",
                 "minLength": 1,
-                "description": "Motif sur le chemin (dossiers, scope folder). Jokers * et ?."
+                "description": "Motif sur le chemin (dossiers, scope folder). Jokers * et ?.\n\nPath pattern (folders, `scope` `folder`). Wildcards `*` and `?`."
               },
               "favorite": {
                 "type": "boolean",
@@ -192,7 +305,7 @@
               "archive": {
                 "type": "boolean",
                 "const": true,
-                "description": "Dossier archive (ArchiveParents) ; scope folder uniquement."
+                "description": "Dossier archive (ArchiveParents) ; scope folder uniquement.\n\nArchive folder (`ArchiveParents`); `scope` `folder` only."
               }
             }
           }
@@ -201,67 +314,80 @@
     },
     "folders": {
       "type": "object",
-      "description": "Clé = alias Host SSH. Valeur = liste de dossiers distants.",
+      "description": "Clé = alias Host SSH. Valeur = liste de dossiers (`[...]`) ou bloc réglages + `items` (ex. `DefaultHostFolder` pour la connexion au clic hôte).\n\nKey = SSH `Host` alias. Value = folder list (`[...]`) or settings block + `items` (e.g. `DefaultHostFolder` on host connect).",
       "additionalProperties": {
-        "type": "array",
-        "items": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["path"],
-          "properties": {
-            "label": {
-              "type": "string",
-              "description": "Libellé affiché. Si omis, le nom du dossier est utilisé."
-            },
-            "path": {
-              "type": "string",
-              "pattern": "^/",
-              "description": "Chemin POSIX absolu sur l'hôte distant (pas de ~)."
-            },
-            "favorite": {
-              "type": "boolean",
-              "default": false,
-              "description": "Si vrai, le dossier est épinglé en tête sous l'hôte et dans un groupe Favoris en vue A-Z (tout en restant dans la liste normale)."
-            },
-            "color": {
-              "$ref": "#/$defs/iconPaletteColor",
-              "description": "Couleur d'icône (palette)."
+        "oneOf": [
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/remoteFolderEntry"
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "items"
+            ],
+            "properties": {
+              "DefaultHostFolder": {
+                "description": "Dossier ouvert à la connexion directe sur cet alias ; chaîne vide = sans dossier (désactive le global). Jeton `USERNAME` = directive `User` SSH ou login local. Prime sur `defaults.DefaultHostFolder`.\n\nFolder opened on direct connect to this alias; empty string = no folder (overrides global). `USERNAME` token = SSH `User` or local login. Overrides `defaults.DefaultHostFolder`.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 0
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^/"
+                  }
+                ]
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/remoteFolderEntry"
+                }
+              }
             }
           }
-        }
+        ]
       }
     },
     "local": {
       "type": "array",
-      "description": "Dossiers locaux du poste de base, regroupés par VirtualHost (serveur virtuel affiché comme un hôte SSH). Fichiers individuels non pris en charge pour l'instant.",
+      "description": "Dossiers locaux du poste de base, regroupés par VirtualHost (serveur virtuel affiché comme un hôte SSH). Fichiers individuels non pris en charge pour l'instant.\n\nLocal folders on the base machine, grouped by VirtualHost (shown like an SSH host). Individual files are not supported yet.",
       "default": [],
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["VirtualHost", "path"],
+        "required": [
+          "VirtualHost",
+          "path"
+        ],
         "properties": {
           "VirtualHost": {
             "type": "string",
             "minLength": 1,
-            "description": "Nom du serveur virtuel local (ex. Prod). Plusieurs dossiers peuvent partager le même VirtualHost."
+            "description": "Nom du serveur virtuel local (ex. Prod). Plusieurs dossiers peuvent partager le même VirtualHost.\n\nLocal virtual host name (e.g. `Prod`). Several folders may share the same VirtualHost."
           },
           "path": {
             "type": "string",
             "minLength": 1,
-            "description": "Chemin local absolu ou commençant par ~ (ex. ~/Documents/Projets)."
+            "description": "Chemin local absolu ou commençant par ~ (ex. ~/Documents/Projets).\n\nAbsolute local path or starting with `~` (e.g. `~/Documents/Projets`)."
           },
           "label": {
             "type": "string",
-            "description": "Libellé affiché. Si omis, le nom du dossier est utilisé."
+            "description": "Libellé affiché. Si omis, le nom du dossier est utilisé.\n\nDisplay label. If omitted, the folder name is used."
           },
           "favorite": {
             "type": "boolean",
             "default": false,
-            "description": "Si vrai, le dossier local est épinglé en tête sous le VirtualHost et dans le groupe Favoris en vue A-Z (tout en restant dans la liste normale)."
+            "description": "Si vrai, le dossier local est épinglé en tête sous le VirtualHost et dans le groupe Favoris en vue A-Z (tout en restant dans la liste normale).\n\nIf `true`, pinned at the top under the VirtualHost and in the Favorites group in A-Z view (still listed normally)."
           },
           "color": {
             "$ref": "#/$defs/iconPaletteColor",
-            "description": "Couleur d'icône (palette)."
+            "description": "Couleur d'icône (palette).\n\nIcon color (palette)."
           }
         }
       }

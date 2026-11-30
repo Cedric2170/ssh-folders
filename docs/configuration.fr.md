@@ -2,7 +2,7 @@
 
 [English](configuration.en.md)
 
-Fichier : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` pour un autre chemin). Schéma : `remote-folders.schema.json` (copié au premier lancement). Ouverture : bouton **{}** ou *Ouvrir la config des dossiers*. Les clés `defaults` manquantes sont ajoutées sans écraser l'existant.
+Fichier : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` pour un autre chemin). Schéma : `remote-folders.schema.json` (copié au premier lancement). Ouverture : bouton **{}** ou *Ouvrir la config des dossiers*. Les clés `defaults` manquantes sont ajoutées sans écraser l'existant. Dans l’éditeur JSON, les infobulles du schéma (`description`) sont en français puis en anglais.
 
 ## Structure
 
@@ -16,32 +16,44 @@ Clé `folders` = alias du `Host` SSH (pas `HostName`). Alias identiques à la ca
 
 ## Entrées dossier
 
-**Distant** (`folders.<alias>[]`) : `path` obligatoire (`/...`, pas de `~`) ; `label`, `favorite`, `color` (palette) optionnels.
+**Distant** : clé `folders.<alias>` = tableau de dossiers **ou** objet `{ "DefaultHostFolder"?, "items": [ … ] }` pour fixer le dossier à la connexion sur cet hôte (vide = sans dossier ; prime sur `defaults.DefaultHostFolder`). Chaque dossier : `path` obligatoire (`/...`, pas de `~`) ; `label`, `favorite`, `color` optionnels.
 
 **Local** (`local[]`) : `VirtualHost` et `path` obligatoires (`~/...` ou absolu) ; `label`, `favorite`, `color` optionnels. Plusieurs lignes peuvent partager un `VirtualHost`.
 
-`favorite: true` : en tête sous l'hôte, groupe Favoris en vue A-Z, reste dans la liste normale.
+`favorite: true` : en tête sous l'hôte et en tête du tri en vue A-Z (une seule entrée).
 
 ## `defaults`
 
 | Clé | Défaut | Effet |
 | --- | --- | --- |
-| `DefaultFolder` | `""` | Proposition au `+` et pour le libellé ; vide = rien ; pas d'ouverture au clic hôte. |
+| `DefaultFolder` | `""` | Proposition au `+` et pour le libellé ; vide = rien ; indépendant du clic hôte. |
+| `DefaultHostFolder` | `/home/USERNAME` | Dossier ouvert à la connexion directe hôte (fenêtre actuelle / nouvelle) ; `USERNAME` = `User` SSH ou login local ; vide = pas de dossier. Surcharge par alias dans `folders.<alias>.DefaultHostFolder`. |
 | `RecentLimit` | `20` | Vue derniers accès (1–100). |
 | `SortAlphabetical` | `true` | Tri A-Z (sauf derniers accès). |
 | `GroupSameName` | `true` | Regroupement familles de noms en vue A-Z. |
 | `HiddenHosts` | `[]` | Alias masqués ; `*`, `?` ; sans casse. |
-| `FavoriteHosts` | `[]` | Hôtes / VirtualHost en tête (vue par hôte). |
+| `FavoriteHosts` | `[]` | Hôtes / VirtualHost en tête (vue par hôte, icône étoile). |
+| `RepeatFavoriteHostsInList` | `false` | `true` : groupe **Favoris** + même hôte dans la liste triée ; `false` : une entrée (favoris en tête via le tri). |
+| `FavoriteHostIconColor` | `""` | Palette pour les alias de `FavoriteHosts` ; vide = pas de teinte dédiée. Prime sur `HostIconColors` et `IconColorFilters`. |
 | `LastFolder` | `Projects`, `_old` | Libellés en fin de liste (ordre du tableau). |
 | `ArchiveParents` | `_old`, `old` | Parent **immédiat** du chemin = archive (grisé, fin, A-Z séparé). Le dossier `…/_old` lui-même n'est pas archive. |
 | `VirtualHostPosition` | `alphabet` | `alphabet` \| `top` \| `bottom` ; favoris toujours en tête. |
 | `ActiveColor` | `green` | Conservé dans le JSON ; **sans effet** (voir couleur active ci-dessous). |
+| `HostScripts` | (voir doc) | Commandes shell **locales** à l’ouverture (`connect`) ou la fermeture (`disconnect`) Remote-SSH. `host` = alias exact ou motif. Tableau vide = désactivé. |
+| `ConnectWarmup` | `false` | Avant Remote-SSH : sondes `ssh` locales pour établir le routage (VPN, bastion…). |
+| `ConnectWarmupAttempts` | `2` | Nombre de sondes (1–5). |
+| `ConnectWarmupDelayMs` | `1500` | Pause (ms) entre deux sondes. |
+| `HostConnectWarmup` | `{}` | Par alias ou motif : active ou désactive le warmup ; prime sur le global. |
 
 `HiddenHosts` retire l'hôte ; `FavoriteHosts` ne fait que l'ordre d'affichage.
 
 ## Couleur d'entrée active
 
 Hors JSON : `workbench.colorCustomizations` → `sshFolders.activeForeground` (connexion ou dossier ouvert dans la fenêtre).
+
+## Scripts connexion / déconnexion
+
+[hostScripts.fr.md](hostScripts.fr.md)
 
 ## Couleurs d'icônes (palette)
 

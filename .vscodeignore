@@ -2,6 +2,7 @@
 .vscode-test/**
 src/**
 test/**
+scripts/**
 out/test/**
 tsconfig.json
 .gitignore
@@ -14,5 +15,8 @@ AGENTS.md
 vsix/**
 .cursor/**
 dev.md
+backup/**
+todo.md
+todo_*.md
 node_modules/**/*.md
 node_modules/**/*.d.ts

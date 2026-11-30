@@ -4,7 +4,9 @@
 
 Hôte et dossier sont **indépendants** (pas d'héritage). **Une** couleur palette par entrée.
 
-**Priorité** : couleur explicite → filtres (`IconColorFilters`, premier match) → icône neutre. **Actif** et **archive système** passent avant la palette.
+**Priorité hôte** : `FavoriteHostIconColor` (si alias dans `FavoriteHosts`) → `HostIconColors` → `IconColorFilters` (premier match) → neutre.
+
+**Priorité dossier** : `color` sur l'entrée → `IconColorFilters` → neutre. **Actif** et **archive système** passent avant la palette.
 
 ## Palette (20 noms)
 
@@ -18,6 +20,7 @@ Teintes via le thème VS Code (pas de hex dans le JSON). **`grey`** : teinte att
 
 ~~~json
 "defaults": {
+  "FavoriteHostIconColor": "gold",
   "HostIconColors": { "work-prod": "blue", "Prod": "orange" }
 },
 "folders": {

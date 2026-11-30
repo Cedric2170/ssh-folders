@@ -2,15 +2,18 @@
   "$schema": "../schemas/remote-folders.schema.json",
   "defaults": {
     "DefaultFolder": "/opt/docker/projects",
+    "DefaultHostFolder": "/home/USERNAME",
     "RecentLimit": 20,
     "ActiveColor": "green",
     "SortAlphabetical": true,
     "GroupSameName": true,
     "HiddenHosts": ["hide*"],
     "FavoriteHosts": ["demo-docker", "Prod"],
+    "RepeatFavoriteHostsInList": true,
     "LastFolder": ["Projects", "_old"],
     "ArchiveParents": ["_old", "old"],
     "VirtualHostPosition": "top",
+    "FavoriteHostIconColor": "gold",
     "HostIconColors": {
       "demo-docker": "cyan",
       "demo-web": "teal",
@@ -18,9 +21,19 @@
       "Prod": "orange",
       "Dev": "lime"
     },
+    "ConnectWarmup": false,
+    "ConnectWarmupAttempts": 2,
+    "ConnectWarmupDelayMs": 1500,
+    "HostConnectWarmup": {
+      "work-*": true
+    },
+    "HostScripts": [
+      { "host": "*", "when": "connect", "command": "bash ~/scripts/remote-sync-pull.sh" },
+      { "host": "*", "when": "disconnect", "command": "bash ~/scripts/remote-sync-push.sh" },
+      { "host": "demo-docker", "when": "connect", "command": "bash ~/scripts/hooks/demo-docker-on-connect.sh" }
+    ],
     "IconColorFilters": [
       { "scope": "host", "name": "work-*", "color": "purple" },
-      { "scope": "host", "favorite": true, "color": "gold" },
       { "scope": "folder", "path": "*shared*", "color": "green" },
       { "scope": "folder", "archive": true, "color": "grey" },
       { "scope": "folder", "favorite": true, "color": "yellow" },
@@ -63,7 +76,9 @@
     }
   ],
   "folders": {
-    "demo-docker": [
+    "demo-docker": {
+      "DefaultHostFolder": "/home/USERNAME",
+      "items": [
       {
         "path": "/opt/docker/projects",
         "label": "Projects"
@@ -122,8 +137,11 @@
         "path": "/opt/docker/projects/old/retired-two",
         "label": "Retired-two"
       }
-    ],
-    "demo-web": [
+      ]
+    },
+    "demo-web": {
+      "DefaultHostFolder": "",
+      "items": [
       {
         "path": "/opt/docker/projects/site-one",
         "label": "Site-one",
@@ -155,8 +173,11 @@
         "path": "/opt/docker/projects/_old/archive-docs",
         "label": "Archive-docs"
       }
-    ],
-    "work-prod": [
+      ]
+    },
+    "work-prod": {
+      "DefaultHostFolder": "/opt/docker/home/USERNAME",
+      "items": [
       {
         "path": "/opt/docker/projects",
         "label": "Projects"
@@ -182,8 +203,11 @@
         "path": "/opt/docker/projects/_old/archive-extra",
         "label": "Archive-extra"
       }
-    ],
-    "work-lab": [
+      ]
+    },
+    "work-lab": {
+      "DefaultHostFolder": "/home/USERNAME/lab",
+      "items": [
       {
         "path": "/opt/docker/projects/lab-one",
         "label": "Lab-one"
@@ -200,7 +224,8 @@
         "path": "/opt/docker/projects/_old/archive-y",
         "label": "Archive-y"
       }
-    ],
+      ]
+    },
     "hide-ci": [
       {
         "path": "/var/ci",

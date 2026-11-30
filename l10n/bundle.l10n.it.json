@@ -58,6 +58,7 @@
   "Folder not found in configuration.": "Cartella non trovata nella configurazione.",
   "Local folder not found in configuration.": "Cartella locale non trovata nella configurazione.",
   "Dev mode: refused to write this file. ~/.ssh and the repo are not modified.": "Modalità di sviluppo: scrittura di questo file rifiutata. ~/.ssh e il repository non vengono modificati.",
+  "SSH - Folders: host script \"{0}\" failed ({1}).": "SSH - Folders: script host «{0}» non riuscito ({1}).",
   "just now": "proprio ora",
   "{0} min ago": "{0} min fa",
   "{0} h ago": "{0} h fa",
@@ -72,5 +73,7 @@
   "Could not create folder {0}: {1}": "Impossibile creare la cartella {0}: {1}",
   "Create": "Crea",
   "Folder \"{0}\" does not exist on {1}. Create it (including any missing parent folders)?": "La cartella \"{0}\" non esiste su {1}. Crearla (inclusi eventuali genitori mancanti)?",
-  "Folder \"{0}\" created on {1}.": "Cartella \"{0}\" creata su {1}."
+  "Folder \"{0}\" created on {1}.": "Cartella \"{0}\" creata su {1}.",
+  "Warming up SSH route for {0}…": "Preparazione del percorso SSH per {0}…",
+  "Attempt {0} of {1}": "Tentativo {0} di {1}"
 }

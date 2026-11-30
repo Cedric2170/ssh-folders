@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.2
+
+- Clic hôte (fenêtre actuelle / nouvelle) : ouverture du chemin `defaults.DefaultHostFolder`, surcharge par `folders.<alias>.DefaultHostFolder`.
+- Warmup SSH optionnel avant Remote-SSH (`ConnectWarmup`, `HostConnectWarmup`, tentatives et délai).
+- Scripts locaux à l’ouverture et à la fermeture d’une session Remote-SSH (`defaults.HostScripts`).
+- Favoris hôtes : teinte `FavoriteHostIconColor` ; `RepeatFavoriteHostsInList` pour afficher ou non les favoris aussi dans la liste triée.
+- Schéma JSON : infobulles bilingues (FR puis EN) sur `ssh-folders.json`.
+- Docs : `docs/hostScripts.{fr,en}.md`.
+
 ## 0.3.1
 
 - Favoris : `FavoriteHosts` et `favorite` sur les dossiers (en tête, toujours visibles dans les listes).

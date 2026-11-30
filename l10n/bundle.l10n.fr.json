@@ -58,6 +58,7 @@
   "Folder not found in configuration.": "Dossier introuvable dans la configuration.",
   "Local folder not found in configuration.": "Dossier local introuvable dans la configuration.",
   "Dev mode: refused to write this file. ~/.ssh and the repo are not modified.": "Mode dev : refus d'écrire ce fichier. ~/.ssh et le dépôt ne sont pas modifiés.",
+  "SSH - Folders: host script \"{0}\" failed ({1}).": "SSH - Folders : script hôte « {0} » en échec ({1}).",
   "just now": "à l'instant",
   "{0} min ago": "il y a {0} min",
   "{0} h ago": "il y a {0} h",
@@ -72,5 +73,7 @@
   "Could not create folder {0}: {1}": "Impossible de créer le dossier {0} : {1}",
   "Create": "Créer",
   "Folder \"{0}\" does not exist on {1}. Create it (including any missing parent folders)?": "Le dossier « {0} » n'existe pas sur {1}. Le créer (y compris les dossiers parents manquants) ?",
-  "Folder \"{0}\" created on {1}.": "Dossier « {0} » créé sur {1}."
+  "Folder \"{0}\" created on {1}.": "Dossier « {0} » créé sur {1}.",
+  "Warming up SSH route for {0}…": "Préparation du routage SSH pour {0}…",
+  "Attempt {0} of {1}": "Tentative {0} sur {1}"
 }
