@@ -87,7 +87,7 @@ Exemple complet (toutes les options courantes) : [examples/ssh-folders.example.j
 
 | Champ | Rôle |
 | --- | --- |
-| `folders.<Host>` | Favoris distants. Clé = alias `Host` du SSH config (pas le `HostName`). Chemin POSIX absolu (`/...`). |
+| `folders.<libellé>` | Favoris distants. Clé = libellé SSH-Folders ; `Source` = alias `Host` SSH (pas le `HostName`). Détail : [docs/configuration.fr.md](docs/configuration.fr.md). |
 | `local[].VirtualHost` | Nom du groupe local affiché comme un serveur. |
 | `local[].path` | Chemin local absolu ou `~/...` (dossiers seulement). |
 | `local[].label` / `folders[].label` | Libellé affiché (sinon nom du dossier). |
@@ -191,7 +191,7 @@ Full sample (common options): [examples/ssh-folders.example.json](examples/ssh-f
 
 | Field | Role |
 | --- | --- |
-| `folders.<Host>` | Remote favorites. Key = SSH config `Host` alias (not `HostName`). Absolute POSIX path (`/...`). |
+| `folders.<label>` | Remote favorites. Key = SSH-Folders label; `Source` = SSH `Host` alias (not `HostName`). See [docs/configuration.en.md](docs/configuration.en.md). |
 | `local[].VirtualHost` | Local group name shown like a server. |
 | `local[].path` | Absolute local path or `~/...` (folders only). |
 | `local[].label` / `folders[].label` | Display label (otherwise folder name). |

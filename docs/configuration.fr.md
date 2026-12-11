@@ -10,13 +10,34 @@ Fichier : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` pour un 
 | --- | --- |
 | `defaults` | Options globales |
 | `local[]` | Dossiers locaux par `VirtualHost` |
-| `folders` | Alias `Host` SSH → dossiers distants |
+| `folders` | Libellé affiché (ou alias `Host` SSH) → dossiers distants |
 
-Clé `folders` = alias du `Host` SSH (pas `HostName`). Alias identiques à la casse près = même hôte.
+La clé `folders` est le libellé affiché dans SSH-Folders. `Source` (bloc objet) est l'alias du `Host` SSH / Remote Explorer (pas `HostName`), utilisé pour la connexion. Sans `Source`, la clé reste l'alias SSH. Alias identiques à la casse près = même hôte.
 
 ## Entrées dossier
 
-**Distant** : clé `folders.<alias>` = tableau de dossiers **ou** objet `{ "DefaultHostFolder"?, "items": [ … ] }` pour fixer le dossier à la connexion sur cet hôte (vide = sans dossier ; prime sur `defaults.DefaultHostFolder`). Chaque dossier : `path` obligatoire (`/...`, pas de `~`) ; `label`, `favorite`, `color` optionnels.
+**Distant** : clé `folders.<libellé>` = tableau de dossiers **ou** objet `{ "Source"?, "DefaultHostFolder"?, "items": [ … ] }`. `Source` relie le libellé à l'alias SSH. Pour afficher un autre nom, renommer la clé et laisser `Source` sur l'alias (ex. `"HEIG prod"` avec `"Source": "HEIG-Mon-01"`). Si le libellé et `Source` diffèrent, l'infobulle de l'hôte affiche `libellé (Source)`. `FavoriteHosts`, `HiddenHosts`, `HostIconColors`, `IconColorFilters` et `HostScripts` ciblent l'alias **Source**, pas le libellé. `DefaultHostFolder` fixe le dossier à la connexion sur cet hôte (vide = sans dossier ; prime sur `defaults.DefaultHostFolder`). Chaque dossier : `path` obligatoire (`/...`, pas de `~`) ; `label`, `favorite`, `color` optionnels.
+
+Au chargement, un `Source` absent est ajouté avec la valeur de la clé, et un tableau est réécrit en objet `{ "Source", "items" }` pour exposer le champ. Tant que la clé et `Source` coïncident, le comportement ne change pas. Une copie `ssh-folders.json.source.bak` est écrite à la première migration. Deux clés avec le même `Source` (sans casse) : la première clé l'emporte.
+
+Avant :
+
+```json
+"HEIG-Mon-01": [
+  { "path": "/opt/docker/projects", "label": "Projects" }
+]
+```
+
+Après complément automatique :
+
+```json
+"HEIG-Mon-01": {
+  "Source": "HEIG-Mon-01",
+  "items": [
+    { "path": "/opt/docker/projects", "label": "Projects" }
+  ]
+}
+```
 
 **Local** (`local[]`) : `VirtualHost` et `path` obligatoires (`~/...` ou absolu) ; `label`, `favorite`, `color` optionnels. Plusieurs lignes peuvent partager un `VirtualHost`.
 

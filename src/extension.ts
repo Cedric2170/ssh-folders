@@ -13,6 +13,7 @@ import {
   expandLocalPath,
   folderLabel,
   foldersForHost,
+  hostDisplayLabel,
   getFoldersConfigPath,
   invalidateFoldersCache,
   labelFromDefaultFolder,
@@ -480,15 +481,29 @@ async function pickHost(preferred?: {
     return undefined;
   }
 
-  type PickItem = vscode.QuickPickItem & { local: boolean };
-  const items: PickItem[] = [
-    ...sshAliases.map((label) => ({
+  type PickItem = vscode.QuickPickItem & { local: boolean; alias: string };
+  const sshItems: PickItem[] = sshAliases.map((alias) => {
+    const label = hostDisplayLabel(data, alias);
+    return {
       label,
-      description: "SSH",
+      alias,
+      description:
+        label === alias || label.toLowerCase() === alias.toLowerCase()
+          ? "SSH"
+          : alias,
       local: false,
-    })),
+    };
+  });
+  if (sortAlphabetical(data)) {
+    sshItems.sort((a, b) =>
+      a.label.localeCompare(b.label, "fr", { sensitivity: "base", numeric: true })
+    );
+  }
+  const items: PickItem[] = [
+    ...sshItems,
     ...localAliases.map((label) => ({
       label,
+      alias: label,
       description: "Local",
       local: true,
     })),
@@ -506,9 +521,15 @@ async function pickHost(preferred?: {
   const match = prefillAlias
     ? picker.items.find(
         (item) =>
-          sameHost(item.label, prefillAlias) && item.local === prefillLocal
+          (sameHost(item.alias, prefillAlias) ||
+            sameHost(item.label, prefillAlias)) &&
+          item.local === prefillLocal
       ) ??
-      picker.items.find((item) => sameHost(item.label, prefillAlias))
+      picker.items.find(
+        (item) =>
+          sameHost(item.alias, prefillAlias) ||
+          sameHost(item.label, prefillAlias)
+      )
     : undefined;
   if (match) {
     picker.activeItems = [match];
@@ -527,17 +548,24 @@ async function pickHost(preferred?: {
     picker.onDidAccept(() => {
       const selected = picker.selectedItems[0] ?? picker.activeItems[0];
       const typed = picker.value.trim();
-      if (selected && (!typed || sameHost(selected.label, typed))) {
-        finish({ alias: selected.label, local: selected.local });
+      if (
+        selected &&
+        (!typed ||
+          sameHost(selected.label, typed) ||
+          sameHost(selected.alias, typed))
+      ) {
+        finish({ alias: selected.alias, local: selected.local });
         return;
       }
       if (!typed) {
         finish(undefined);
         return;
       }
-      const typedMatch = items.find((item) => sameHost(item.label, typed));
+      const typedMatch = items.find(
+        (item) => sameHost(item.label, typed) || sameHost(item.alias, typed)
+      );
       if (typedMatch) {
-        finish({ alias: typedMatch.label, local: typedMatch.local });
+        finish({ alias: typedMatch.alias, local: typedMatch.local });
         return;
       }
       // Nouveau nom : groupe local (VirtualHost), pas un Host SSH inventé.
@@ -837,7 +865,10 @@ async function activateOnce(
       knownPaths
     );
     const remotePath = await vscode.window.showInputBox({
-      title: vscode.l10n.t("Add a folder — {0}", alias),
+      title: vscode.l10n.t(
+        "Add a folder — {0}",
+        hostDisplayLabel(data, alias)
+      ),
       prompt: vscode.l10n.t(
         "Absolute POSIX path on the remote host (freely editable)"
       ),
@@ -870,7 +901,7 @@ async function activateOnce(
     }
     const suggestedLabel = labelFromDefaultFolder(folderPath, defaultFolder);
     const label = await vscode.window.showInputBox({
-      title: vscode.l10n.t("Label — {0}", alias),
+      title: vscode.l10n.t("Label — {0}", hostDisplayLabel(data, alias)),
       prompt: vscode.l10n.t("Display label (optional)"),
       placeHolder: "projet-api",
       value: suggestedLabel,

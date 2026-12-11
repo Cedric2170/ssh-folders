@@ -11,6 +11,11 @@ import {
   folderLabel,
   foldersForHost,
   groupSameName,
+  hostDisplayLabel,
+  hostDisplayTooltip,
+  hostSourceAlias,
+  normalizeFileWithMeta,
+  resolveFoldersJsonKey,
   hostConnectWarmupOverride,
   hostDefaultFolderOverride,
   hostPatternMatches,
@@ -157,9 +162,69 @@ describe("foldersConfig — réglages et motifs", () => {
     assert.strictEqual(hostDefaultFolderOverride(data, "demo"), "/home/USER");
     assert.strictEqual(hostDefaultFolderOverride(data, "empty"), false);
     const json = serializeFoldersForJson(data);
-    const demo = json.demo as { DefaultHostFolder: string; items: unknown[] };
+    const demo = json.demo as {
+      Source: string;
+      DefaultHostFolder: string;
+      items: unknown[];
+    };
     assert.strictEqual(demo.DefaultHostFolder, "/home/USER");
+    assert.strictEqual(demo.Source, "demo");
     assert.strictEqual(demo.items.length, 1);
+  });
+
+  it("Source sépare le libellé affiché de l'alias SSH", () => {
+    const { data } = normalizeFileWithMeta({
+      folders: {
+        "HEIG prod": {
+          Source: "HEIG-Mon-01",
+          items: [{ path: "/opt/docker/projects", label: "Projects" }],
+        },
+        Demo: [{ path: "/a" }],
+      },
+    });
+    assert.strictEqual(hostSourceAlias(data, "HEIG prod"), "HEIG-Mon-01");
+    assert.strictEqual(resolveFoldersJsonKey(data, "heig-mon-01"), "HEIG prod");
+    assert.strictEqual(resolveFoldersJsonKey(data, "HEIG prod"), "HEIG prod");
+    assert.strictEqual(foldersForHost(data, "HEIG-Mon-01")[0]?.path, "/opt/docker/projects");
+    assert.strictEqual(hostDisplayLabel(data, "HEIG-Mon-01"), "HEIG prod");
+    assert.strictEqual(
+      hostDisplayTooltip("HEIG prod", "HEIG-Mon-01"),
+      "HEIG prod (HEIG-Mon-01)"
+    );
+    assert.strictEqual(hostDisplayTooltip("Demo", "demo"), "Demo");
+    assert.strictEqual(foldersForHost(data, "DEMO").length, 1);
+    assert.strictEqual(data.hostFolderSettings?.Demo?.Source, "Demo");
+
+    const duplicate = normalizeFileWithMeta({
+      folders: {
+        First: { Source: "shared", items: [{ path: "/one" }] },
+        Second: { Source: "SHARED", items: [{ path: "/two" }] },
+      },
+    }).data;
+    assert.strictEqual(resolveFoldersJsonKey(duplicate, "shared"), "First");
+
+    const kept = normalizeFileWithMeta({
+      folders: {
+        Label: { Source: "real-alias", items: [{ path: "/z" }] },
+      },
+    });
+    assert.strictEqual(kept.migratedHostSource, false);
+    assert.strictEqual(kept.data.hostFolderSettings?.Label?.Source, "real-alias");
+
+    const legacy = normalizeFileWithMeta({
+      folders: { "HEIG-Mon-01": [{ path: "/opt/docker/projects" }] },
+    });
+    assert.strictEqual(legacy.migratedHostSource, true);
+    assert.strictEqual(
+      legacy.data.hostFolderSettings?.["HEIG-Mon-01"]?.Source,
+      "HEIG-Mon-01"
+    );
+    const written = serializeFoldersForJson(legacy.data)["HEIG-Mon-01"] as {
+      Source: string;
+      items: unknown[];
+    };
+    assert.strictEqual(written.Source, "HEIG-Mon-01");
+    assert.strictEqual(written.items.length, 1);
   });
 
   it("hostPatternMatches et tri", () => {

@@ -79,6 +79,43 @@ describe("foldersConfig — entrées distantes", () => {
     );
   });
 
+  it("complète Source et réécrit un tableau legacy", async () => {
+    await fs.writeFile(
+      configPath,
+      JSON.stringify(
+        {
+          folders: {
+            "HEIG-Mon-01": [{ path: "/opt/docker/projects", label: "Projects" }],
+            Kept: {
+              Source: "ssh-kept",
+              items: [{ path: "/kept" }],
+            },
+          },
+          defaults: {},
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+    invalidateFoldersCache();
+    const data = await readFoldersFile();
+    assert.strictEqual(
+      data.hostFolderSettings?.["HEIG-Mon-01"]?.Source,
+      "HEIG-Mon-01"
+    );
+    assert.strictEqual(data.hostFolderSettings?.Kept?.Source, "ssh-kept");
+    assert.ok(findFolderEntry(data, "ssh-kept", "/kept"));
+    const raw = JSON.parse(await fs.readFile(configPath, "utf8")) as {
+      folders: Record<string, { Source?: string; items?: unknown[] }>;
+    };
+    assert.strictEqual(raw.folders["HEIG-Mon-01"]?.Source, "HEIG-Mon-01");
+    assert.ok(Array.isArray(raw.folders["HEIG-Mon-01"]?.items));
+    assert.strictEqual(raw.folders.Kept?.Source, "ssh-kept");
+    const bak = await fs.readFile(`${configPath}.source.bak`, "utf8");
+    assert.ok(bak.includes("HEIG-Mon-01"));
+  });
+
   it("toggleHostFavorite sur defaults.FavoriteHosts", async () => {
     const added = await toggleHostFavorite("work-lab");
     assert.strictEqual(added, true);

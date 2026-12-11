@@ -1299,6 +1299,24 @@ export function normalizeFileWithMeta(raw: unknown): {
       return { ...entry, path: pathFixed };
     });
   }
+  let migratedHostSource = false;
+  const hostKeys = new Set([
+    ...Object.keys(folders),
+    ...Object.keys(hostFolderSettings),
+  ]);
+  for (const key of hostKeys) {
+    if (hostFolderSettings[key]?.Source?.trim()) {
+      continue;
+    }
+    const settingsKey =
+      Object.keys(hostFolderSettings).find((entry) => entry === key) ?? key;
+    hostFolderSettings[settingsKey] = {
+      ...(hostFolderSettings[settingsKey] ?? {}),
+      Source: key,
+    };
+    migratedHostSource = true;
+  }
+
   return {
     data: {
       folders,
@@ -1308,6 +1326,7 @@ export function normalizeFileWithMeta(raw: unknown): {
     },
     repairedPaths,
     migratedIconColorFilters,
+    migratedHostSource,
   };
 }
 
@@ -1357,7 +1376,7 @@ async function loadFoldersFile(filePath: string): Promise<FoldersFile> {
     );
   }
 
-  const { data, repairedPaths, migratedIconColorFilters } =
+  const { data, repairedPaths, migratedIconColorFilters, migratedHostSource } =
     normalizeFileWithMeta(parsed);
   const rawDefaults =
     parsed && typeof parsed === "object"
@@ -1375,13 +1394,30 @@ async function loadFoldersFile(filePath: string): Promise<FoldersFile> {
     repairedPaths && !isDevMode();
   const persistIconFilterMigration =
     migratedIconColorFilters && !isDevMode();
-  if (merged.added || persistRepair || persistIconFilterMigration) {
+  const persistHostSourceMigration = migratedHostSource && !isDevMode();
+  if (
+    merged.added ||
+    persistRepair ||
+    persistIconFilterMigration ||
+    persistHostSourceMigration
+  ) {
     if (persistIconFilterMigration) {
       await backupFoldersFileBeforeMigration(
         filePath,
         content,
         ICON_COLOR_FILTERS_BAK_SUFFIX
       );
+    }
+    if (persistHostSourceMigration) {
+      try {
+        await fs.access(`${filePath}${HOST_SOURCE_BAK_SUFFIX}`);
+      } catch {
+        await backupFoldersFileBeforeMigration(
+          filePath,
+          content,
+          HOST_SOURCE_BAK_SUFFIX
+        );
+      }
     }
     await writeFoldersFile(merged.data);
   }
@@ -1420,7 +1456,9 @@ export async function writeFoldersFile(data: FoldersFile): Promise<void> {
     2
   )}\n`;
   await fs.writeFile(filePath, payload, "utf8");
-  foldersCache = { path: filePath, data: normalizeFile(complete) };
+  // `complete.folders` est déjà normalisé (tableaux). Reparser perdrait `Source`
+  // et `DefaultHostFolder`, stockés à part dans `hostFolderSettings`.
+  foldersCache = { path: filePath, data: complete };
 }
 
 export function defaultFolderPath(data: FoldersFile): string | undefined {
@@ -1502,8 +1540,8 @@ export type CompareHostRootsOptions = {
 };
 
 export function compareHostRoots(
-  a: { alias: string; local: boolean; favorite: boolean },
-  b: { alias: string; local: boolean; favorite: boolean },
+  a: { alias: string; local: boolean; favorite: boolean; displayLabel?: string },
+  b: { alias: string; local: boolean; favorite: boolean; displayLabel?: string },
   data: FoldersFile | undefined,
   options: CompareHostRootsOptions = {}
 ): number {
@@ -1521,10 +1559,14 @@ export function compareHostRoots(
     return Number(a.local) - Number(b.local);
   }
   if (sortAlphabetical(data)) {
-    const byName = a.alias.localeCompare(b.alias, "fr", {
-      sensitivity: "base",
-      numeric: true,
-    });
+    const byName = (a.displayLabel ?? a.alias).localeCompare(
+      b.displayLabel ?? b.alias,
+      "fr",
+      {
+        sensitivity: "base",
+        numeric: true,
+      }
+    );
     if (byName !== 0) {
       return byName;
     }
@@ -1739,6 +1781,15 @@ export async function addFolderEntry(
   const list = data.folders[key] ?? [];
   list.push(entry);
   data.folders[key] = list;
+  if (!data.hostFolderSettings?.[key]?.Source?.trim()) {
+    data.hostFolderSettings = {
+      ...(data.hostFolderSettings ?? {}),
+      [key]: {
+        ...(data.hostFolderSettings?.[key] ?? {}),
+        Source: data.hostFolderSettings?.[key]?.Source?.trim() || key,
+      },
+    };
+  }
   await writeFoldersFile(data);
 }
 

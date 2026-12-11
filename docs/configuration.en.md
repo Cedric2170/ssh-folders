@@ -10,13 +10,34 @@ File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another
 | --- | --- |
 | `defaults` | Global options |
 | `local[]` | Local folders by `VirtualHost` |
-| `folders` | SSH `Host` alias → remote folders |
+| `folders` | Display label (or SSH `Host` alias) → remote folders |
 
-`folders` keys match SSH `Host` aliases (not `HostName`). Case-only differences = same host.
+The `folders` key is the label shown in SSH-Folders. `Source` (object block) is the SSH `Host` / Remote Explorer alias (not `HostName`) used to connect. Without `Source`, the key remains the SSH alias. Case-only differences = same host.
 
 ## Folder entries
 
-**Remote** : key `folders.<alias>` = folder array **or** object `{ "DefaultHostFolder"?, "items": [ … ] }` to set connect folder for that host (empty = no folder; overrides `defaults.DefaultHostFolder`). Each folder : required `path` (`/...`, no `~`); optional `label`, `favorite`, `color`.
+**Remote** : key `folders.<label>` = folder array **or** object `{ "Source"?, "DefaultHostFolder"?, "items": [ … ] }`. `Source` links the label to the SSH alias. To show another name, rename the key and keep `Source` on the alias (e.g. `"HEIG prod"` with `"Source": "HEIG-Mon-01"`). When the label and `Source` differ, the host tooltip shows `label (Source)`. `FavoriteHosts`, `HiddenHosts`, `HostIconColors`, `IconColorFilters` and `HostScripts` match the **Source** alias, not the display label. `DefaultHostFolder` sets the folder opened on connect for that host (empty = no folder; overrides `defaults.DefaultHostFolder`). Each folder: required `path` (`/...`, no `~`); optional `label`, `favorite`, `color`.
+
+On load, a missing `Source` is filled with the current key, and an array is rewritten as `{ "Source", "items" }` so the field is visible. Behavior stays the same while the key and `Source` match. A copy `ssh-folders.json.source.bak` is written on the first migration. Two keys with the same `Source` (case-insensitive): the first key wins.
+
+Before:
+
+```json
+"HEIG-Mon-01": [
+  { "path": "/opt/docker/projects", "label": "Projects" }
+]
+```
+
+After automatic fill:
+
+```json
+"HEIG-Mon-01": {
+  "Source": "HEIG-Mon-01",
+  "items": [
+    { "path": "/opt/docker/projects", "label": "Projects" }
+  ]
+}
+```
 
 **Local** (`local[]`) : required `VirtualHost` and `path` (`~/...` or absolute); optional `label`, `favorite`, `color`. Multiple rows may share a `VirtualHost`.
 

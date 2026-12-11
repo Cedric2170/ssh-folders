@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3
+
+- Libellé d'hôte dans l'arbre décorrélé de l'alias SSH via `folders.<libellé>.Source`.
+- Au chargement, `Source` manquant est complété avec la clé actuelle (sauvegarde `ssh-folders.json.source.bak` à la première migration).
+
 ## 0.3.2
 
 - Clic hôte (fenêtre actuelle / nouvelle) : ouverture du chemin `defaults.DefaultHostFolder`, surcharge par `folders.<alias>.DefaultHostFolder`.

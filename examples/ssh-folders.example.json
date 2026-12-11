@@ -78,6 +78,7 @@
   ],
   "folders": {
     "demo-docker": {
+      "Source": "demo-docker",
       "DefaultHostFolder": "/home/USERNAME",
       "items": [
       {
@@ -206,7 +207,8 @@
       }
       ]
     },
-    "work-lab": {
+    "Lab display": {
+      "Source": "work-lab",
       "DefaultHostFolder": "/home/USERNAME/lab",
       "items": [
       {
