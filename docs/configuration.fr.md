@@ -12,32 +12,36 @@ Fichier : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` pour un 
 | `local[]` | Dossiers locaux par `VirtualHost` |
 | `folders` | Libellé affiché (ou alias `Host` SSH) → dossiers distants |
 
-La clé `folders` est le libellé affiché dans SSH-Folders. `Source` (bloc objet) est l'alias du `Host` SSH / Remote Explorer (pas `HostName`), utilisé pour la connexion. Sans `Source`, la clé reste l'alias SSH. Alias identiques à la casse près = même hôte.
+La clé `folders` est le nom affiché. `Source` est l'alias SSH utilisé pour la connexion. Deux alias qui ne diffèrent que par la casse désignent le même hôte.
 
 ## Entrées dossier
 
-**Distant** : clé `folders.<libellé>` = tableau de dossiers **ou** objet `{ "Source"?, "DefaultHostFolder"?, "items": [ … ] }`. `Source` relie le libellé à l'alias SSH. Pour afficher un autre nom, renommer la clé et laisser `Source` sur l'alias (ex. `"HEIG prod"` avec `"Source": "HEIG-Mon-01"`). Si le libellé et `Source` diffèrent, l'infobulle de l'hôte affiche `libellé (Source)`. `FavoriteHosts`, `HiddenHosts`, `HostIconColors`, `IconColorFilters` et `HostScripts` ciblent l'alias **Source**, pas le libellé. `DefaultHostFolder` fixe le dossier à la connexion sur cet hôte (vide = sans dossier ; prime sur `defaults.DefaultHostFolder`). Chaque dossier : `path` obligatoire (`/...`, pas de `~`) ; `label`, `favorite`, `color` optionnels.
+**Distant**
 
-Au chargement, un `Source` absent est ajouté avec la valeur de la clé, et un tableau est réécrit en objet `{ "Source", "items" }` pour exposer le champ. Tant que la clé et `Source` coïncident, le comportement ne change pas. Une copie `ssh-folders.json.source.bak` est écrite à la première migration. Deux clés avec le même `Source` (sans casse) : la première clé l'emporte.
+| Champ | Rôle |
+| --- | --- |
+| clé | Nom affiché dans SSH-Folders |
+| `Source` | Alias SSH (`Host`), utilisé pour la connexion |
+| `DefaultHostFolder` | Dossier ouvert au clic sur l'hôte. Vide = aucun dossier |
+| `items` | Liste des dossiers |
 
-Avant :
-
-```json
-"HEIG-Mon-01": [
-  { "path": "/opt/docker/projects", "label": "Projects" }
-]
-```
-
-Après complément automatique :
+Pour afficher un autre nom, renommer la clé et laisser l'alias dans `Source` :
 
 ```json
-"HEIG-Mon-01": {
+"HEIG prod": {
   "Source": "HEIG-Mon-01",
+  "DefaultHostFolder": "/home/USERNAME",
   "items": [
     { "path": "/opt/docker/projects", "label": "Projects" }
   ]
 }
 ```
+
+Si le nom affiché diffère de `Source`, l'infobulle indique les deux. Favoris, masquage, couleurs et scripts se basent sur `Source`.
+
+Chaque dossier : `path` obligatoire (`/...`, sans `~`) ; `label`, `favorite` et `color` optionnels.
+
+Si `Source` manque, il est ajouté au chargement avec le nom actuel de la clé.
 
 **Local** (`local[]`) : `VirtualHost` et `path` obligatoires (`~/...` ou absolu) ; `label`, `favorite`, `color` optionnels. Plusieurs lignes peuvent partager un `VirtualHost`.
 
@@ -45,7 +49,11 @@ Après complément automatique :
 
 ## Actions
 
-Le segment **Actions** de la barre latérale lance **Scanner un dossier**. Les groupes locaux sont proposés en premier. Choisir un groupe local ou un hôte SSH, puis un dossier déjà enregistré. Pour un groupe local, **Autre chemin…** ouvre le sélecteur de dossiers du poste. Le scan ajoute les sous-dossiers immédiats absents du JSON. Les noms cachés sont ignorés. Un dossier `ArchiveParents` (`_old`, `old`, …) est ajouté lui-même ; son contenu n'est pas parcouru. Sur un hôte distant, le scan lance d'abord le warmup SSH si `ConnectWarmup` (ou `HostConnectWarmup`) est actif, puis réessaie une fois en cas d'échec de connexion.
+Le segment **Actions** de la barre latérale propose **Mettre au propre le JSON** et **Scanner un dossier**.
+
+**Mettre au propre le JSON** réécrit `ssh-folders.json` : clés `defaults` par catégorie (affichage, favoris, couleurs, scripts, warmup) ; `IconColorFilters`, `HostIconColors`, `HostScripts` et `HostConnectWarmup` conservent leur ordre, qui décide de l'exécution. Les hôtes (`folders` et `VirtualHost`) et les dossiers sont classés alphabétiquement.
+
+**Scanner un dossier**. Les groupes locaux sont proposés en premier. Choisir un groupe local ou un hôte SSH, puis un dossier déjà enregistré. Pour un groupe local, **Autre chemin…** ouvre le sélecteur de dossiers du poste. Le scan ajoute les sous-dossiers immédiats absents du JSON. Les noms cachés sont ignorés. Un dossier `ArchiveParents` (`_old`, `old`, …) est ajouté lui-même ; son contenu n'est pas parcouru. Sur un hôte distant, le scan lance d'abord le warmup SSH si `ConnectWarmup` (ou `HostConnectWarmup`) est actif, puis réessaie une fois en cas d'échec de connexion.
 
 ## `defaults`
 
@@ -69,6 +77,16 @@ Le segment **Actions** de la barre latérale lance **Scanner un dossier**. Les g
 | `ConnectWarmupAttempts` | `2` | Nombre de sondes (1–5). |
 | `ConnectWarmupDelayMs` | `1500` | Pause (ms) entre deux sondes. |
 | `HostConnectWarmup` | `{}` | Par alias ou motif : active ou désactive le warmup ; prime sur le global. |
+
+`HostConnectWarmup` cible l'alias SSH (`Source`). Un alias exact ignore la casse ; un motif accepte `*` et `?`. La première entrée correspondante l'emporte.
+
+```json
+"ConnectWarmup": true,
+"HostConnectWarmup": {
+  "HEIG-Docker-10": false,
+  "lab-*": false
+}
+```
 
 `HiddenHosts` retire l'hôte ; `FavoriteHosts` ne fait que l'ordre d'affichage.
 

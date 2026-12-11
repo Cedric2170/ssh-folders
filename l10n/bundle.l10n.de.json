@@ -94,5 +94,8 @@
   "Local": "Lokal",
   "Local group or SSH host whose folder should be scanned": "Lokale Gruppe oder SSH-Host, dessen Ordner gescannt werden soll",
   "Local folder not found: {0}": "Lokaler Ordner nicht gefunden: {0}",
-  "List immediate subfolders and add the missing ones to ssh-folders.json.": "Unmittelbare Unterordner auflisten und die fehlenden zu ssh-folders.json hinzufügen."
+  "List immediate subfolders and add the missing ones to ssh-folders.json.": "Unmittelbare Unterordner auflisten und die fehlenden zu ssh-folders.json hinzufügen.",
+  "Tidy JSON": "JSON aufräumen",
+  "Reorder defaults by category, hosts alphabetically, and folders alphabetically. Filter order is kept.": "Defaults nach Kategorie, Hosts und Ordner alphabetisch ordnen. Die Filterreihenfolge bleibt erhalten.",
+  "ssh-folders.json has been tidied.": "ssh-folders.json wurde aufgeräumt."
 }

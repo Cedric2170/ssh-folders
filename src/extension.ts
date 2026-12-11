@@ -30,6 +30,7 @@ import {
   renameLocalFolderEntry,
   sortAlphabetical,
   toTildePath,
+  tidyFoldersFile,
   toggleFolderFavorite,
   toggleHostFavorite,
   toggleLocalFolderFavorite,
@@ -1289,6 +1290,17 @@ async function activateOnce(
     ),
     vscode.commands.registerCommand("sshFolders.addFolder", addFolder),
     vscode.commands.registerCommand("sshFolders.scanFolder", () => scanFolder()),
+    vscode.commands.registerCommand("sshFolders.tidyJson", async () => {
+      try {
+        await tidyFoldersFile();
+        refresh();
+        void vscode.window.showInformationMessage(
+          vscode.l10n.t("ssh-folders.json has been tidied.")
+        );
+      } catch (error) {
+        void vscode.window.showErrorMessage((error as Error).message);
+      }
+    }),
     actionsView,
     vscode.commands.registerCommand("sshFolders.renameFolder", renameFolder),
     vscode.commands.registerCommand("sshFolders.removeFolder", removeFolder),

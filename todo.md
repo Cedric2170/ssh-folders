@@ -36,6 +36,10 @@
 
 # Tri
 
+- [x] Action **Mettre au propre le JSON** : defaults par catégorie, hôtes et dossiers alphabétiques, ordre des filtres conservé.
+- [x] Doc configuration : exemple `HostConnectWarmup` pour désactiver le warmup par hôte ou motif.
+- [x] README : présenter le segment **Actions** autour de la capture.
+
 # Color
 
 - [x] Filtres `IconColorFilters` dossier : champ `label` (motif sur le `label` de l'entrée), `path` optionnel (chemin complet ; absent = tout chemin). Migration auto `{ "path": "nom" }` → `{ "label": "nom" }` + `ssh-folders.json.icon-color-filters.bak` à la première charge hors mode dev.

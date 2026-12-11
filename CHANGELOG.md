@@ -1,11 +1,12 @@
 # Changelog
 
-## 0.3.3
+## 0.4.0
 
-- Libellé d'hôte dans l'arbre décorrélé de l'alias SSH via `folders.<libellé>.Source`.
-- Au chargement, `Source` manquant est complété avec la clé actuelle (sauvegarde `ssh-folders.json.source.bak` à la première migration).
-- Segment **Actions** dans la barre latérale, avec le scan des sous-dossiers immédiats vers `ssh-folders.json`.
-- Le scan distant exécute le warmup SSH (`ConnectWarmup`) avant la connexion, puis réessaie une fois si la première commande échoue.
+- Segment **Actions** dans la barre latérale : scanner un dossier local ou SSH et ajouter ses sous-dossiers immédiats ; mettre au propre `ssh-folders.json`.
+- Scripts locaux (`defaults.HostScripts`) à l’ouverture et à la fermeture d’une session Remote-SSH.
+- Nom d’hôte affiché distinct de l’alias SSH, via `Source`.
+- Le scan distant lance le warmup SSH s’il est actif pour cet hôte, puis réessaie une fois si la connexion échoue.
+- Filtres de couleur : un dossier peut être ciblé par son libellé.
 
 ## 0.3.2
 

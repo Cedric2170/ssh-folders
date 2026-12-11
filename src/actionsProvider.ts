@@ -35,6 +35,14 @@ export class ActionsTreeProvider
           "List immediate subfolders and add the missing ones to ssh-folders.json."
         )
       ),
+      new ActionItem(
+        vscode.l10n.t("Tidy JSON"),
+        "sshFolders.tidyJson",
+        "list-ordered",
+        vscode.l10n.t(
+          "Reorder defaults by category, hosts alphabetically, and folders alphabetically. Filter order is kept."
+        )
+      ),
     ];
   }
 }

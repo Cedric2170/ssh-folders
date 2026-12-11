@@ -14,6 +14,7 @@
   "sshFolders.command.refresh": "SSH - Folders: Refresh",
   "sshFolders.command.addFolder": "SSH - Folders: Add folder",
   "sshFolders.command.scanFolder": "SSH - Folders: Scan a folder",
+  "sshFolders.command.tidyJson": "SSH - Folders: Tidy JSON",
   "sshFolders.command.renameFolder": "SSH - Folders: Rename folder",
   "sshFolders.command.removeFolder": "SSH - Folders: Remove folder",
   "sshFolders.command.toggleFavorite": "SSH - Folders: Favorite",

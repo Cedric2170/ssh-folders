@@ -1438,6 +1438,111 @@ export async function readFoldersFile(): Promise<FoldersFile> {
   return foldersInFlight;
 }
 
+const DEFAULTS_KEY_ORDER = [
+  "DefaultFolder",
+  "DefaultHostFolder",
+  "RecentLimit",
+  "SortAlphabetical",
+  "GroupSameName",
+  "VirtualHostPosition",
+  "LastFolder",
+  "ArchiveParents",
+  "ActiveColor",
+  "HiddenHosts",
+  "FavoriteHosts",
+  "RepeatFavoriteHostsInList",
+  "FavoriteHostIconColor",
+  "HostIconColors",
+  "IconColorFilters",
+  "HostScripts",
+  "ConnectWarmup",
+  "ConnectWarmupAttempts",
+  "ConnectWarmupDelayMs",
+  "HostConnectWarmup",
+] as const;
+
+function compareJsonName(a: string, b: string): number {
+  return a.localeCompare(b, "fr", { sensitivity: "base", numeric: true });
+}
+
+function folderSortLabel(entry: { label?: string; path: string }): string {
+  const label = entry.label?.trim();
+  if (label) {
+    return label;
+  }
+  const normalized = entry.path.replace(/\\/g, "/").replace(/\/+$/, "");
+  const parts = normalized.split("/");
+  return parts[parts.length - 1] || entry.path;
+}
+
+/** Réordonne `defaults` par catégorie. `HostIconColors`, `IconColorFilters`, `HostScripts` et `HostConnectWarmup` gardent leur ordre d'exécution. */
+export function orderDefaultsForJson(
+  defaults: FolderDefaults | undefined
+): FolderDefaults {
+  const source = defaults ?? {};
+  const ordered: FolderDefaults = {};
+  for (const key of DEFAULTS_KEY_ORDER) {
+    if (Object.prototype.hasOwnProperty.call(source, key)) {
+      (ordered as Record<string, unknown>)[key] = source[key];
+    }
+  }
+  for (const [key, value] of Object.entries(source)) {
+    if (!Object.prototype.hasOwnProperty.call(ordered, key)) {
+      (ordered as Record<string, unknown>)[key] = value;
+    }
+  }
+  return ordered;
+}
+
+/** Hôtes A-Z, dossiers A-Z, `local[]` par VirtualHost puis libellé. */
+export function tidyFoldersData(data: FoldersFile): FoldersFile {
+  const hostNames = [
+    ...new Set([
+      ...Object.keys(data.folders),
+      ...Object.keys(data.hostFolderSettings ?? {}),
+    ]),
+  ].sort(compareJsonName);
+  const folders: Record<string, FolderEntry[]> = {};
+  const hostFolderSettings: Record<string, HostFolderSettings> = {};
+  for (const host of hostNames) {
+    const list = [...(data.folders[host] ?? [])].sort((a, b) =>
+      compareJsonName(folderSortLabel(a), folderSortLabel(b))
+    );
+    if (list.length > 0 || data.folders[host]) {
+      folders[host] = list;
+    }
+    const settingsKey =
+      Object.keys(data.hostFolderSettings ?? {}).find((key) => key === host) ??
+      Object.keys(data.hostFolderSettings ?? {}).find((key) =>
+        sameHost(key, host)
+      );
+    if (settingsKey && data.hostFolderSettings?.[settingsKey]) {
+      hostFolderSettings[host] = { ...data.hostFolderSettings[settingsKey] };
+    }
+  }
+  const local = [...(data.local ?? [])].sort((a, b) => {
+    const byHost = compareJsonName(a.VirtualHost, b.VirtualHost);
+    if (byHost !== 0) {
+      return byHost;
+    }
+    return compareJsonName(folderSortLabel(a), folderSortLabel(b));
+  });
+  return {
+    ...data,
+    defaults: orderDefaultsForJson(data.defaults),
+    folders,
+    ...(Object.keys(hostFolderSettings).length > 0
+      ? { hostFolderSettings }
+      : {}),
+    local,
+  };
+}
+
+export async function tidyFoldersFile(): Promise<void> {
+  const data = await readFoldersFile();
+  await writeFoldersFile(tidyFoldersData(data));
+}
+
 export async function writeFoldersFile(data: FoldersFile): Promise<void> {
   const filePath = getFoldersConfigPath();
   assertDevWritePath(filePath);
