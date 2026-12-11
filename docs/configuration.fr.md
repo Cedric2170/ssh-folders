@@ -43,6 +43,10 @@ Après complément automatique :
 
 `favorite: true` : en tête sous l'hôte et en tête du tri en vue A-Z (une seule entrée).
 
+## Actions
+
+Le segment **Actions** de la barre latérale lance **Scanner un dossier**. Les groupes locaux sont proposés en premier. Choisir un groupe local ou un hôte SSH, puis un dossier déjà enregistré. Pour un groupe local, **Autre chemin…** ouvre le sélecteur de dossiers du poste. Le scan ajoute les sous-dossiers immédiats absents du JSON. Les noms cachés sont ignorés. Un dossier `ArchiveParents` (`_old`, `old`, …) est ajouté lui-même ; son contenu n'est pas parcouru. Sur un hôte distant, le scan lance d'abord le warmup SSH si `ConnectWarmup` (ou `HostConnectWarmup`) est actif, puis réessaie une fois en cas d'échec de connexion.
+
 ## `defaults`
 
 | Clé | Défaut | Effet |

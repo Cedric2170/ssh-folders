@@ -43,6 +43,10 @@ After automatic fill:
 
 `favorite: true` : top under host and first in A-Z sort (single entry).
 
+## Actions
+
+The **Actions** section in the sidebar runs **Scan a folder**. Local groups are listed first. Choose a local group or an SSH host, then a registered folder. For a local group, **Other path…** opens the folder picker on this machine. The scan adds immediate subfolders that are not already in the JSON. Hidden names are skipped. An `ArchiveParents` folder (`_old`, `old`, …) is added itself; its contents are not scanned. On a remote host, the scan first runs SSH warmup when `ConnectWarmup` (or `HostConnectWarmup`) is enabled, then retries once if the connection fails.
+
 ## `defaults`
 
 | Key | Default | Effect |

@@ -77,5 +77,22 @@
   "Warming up SSH route for {0}…": "Preparazione del percorso SSH per {0}…",
   "Attempt {0} of {1}": "Tentativo {0} di {1}",
   "Host \"{0}\" is not connected in this window. Connect with Remote-SSH first, or use Open in new window.": "L'host \"{0}\" non è connesso in questa finestra. Connettetevi prima con Remote-SSH o usate Apri in una nuova finestra.",
-  "Host \"{0}\" is unreachable (no ping response from {1}).": "L'host \"{0}\" non è raggiungible (nessuna risposta ping da {1})."
+  "Host \"{0}\" is unreachable (no ping response from {1}).": "L'host \"{0}\" non è raggiungible (nessuna risposta ping da {1}).",
+  "Other path…": "Altro percorso…",
+  "Folder to scan — {0}": "Cartella da scansionare — {0}",
+  "Choose a registered folder, or another path": "Scegliere una cartella registrata o un altro percorso",
+  "Local path to scan (absolute or ~/...)": "Percorso locale da scansionare (assoluto o ~/...)",
+  "Absolute POSIX path to scan": "Percorso POSIX assoluto da scansionare",
+  "Could not scan folder {0} on {1}.{2}": "Impossibile scansionare la cartella {0} su {1}.{2}",
+  "No new folder to add from {0}.": "Nessuna nuova cartella da aggiungere da {0}.",
+  "Add": "Aggiungi",
+  " and {0} more": " e altre {0}",
+  "Add {0} folder(s) from {1}? {2}{3}": "Aggiungere {0} cartella/e da {1}? {2}{3}",
+  "Added {0} folder(s) from {1}.": "Aggiunte {0} cartella/e da {1}.",
+  "Scan a folder": "Scansiona una cartella",
+  "Scan this folder": "Scansiona questa cartella",
+  "Local": "Locale",
+  "Local group or SSH host whose folder should be scanned": "Gruppo locale o host SSH di cui scansionare la cartella",
+  "Local folder not found: {0}": "Cartella locale non trovata: {0}",
+  "List immediate subfolders and add the missing ones to ssh-folders.json.": "Elencare le sottocartelle immediate e aggiungere quelle mancanti a ssh-folders.json."
 }

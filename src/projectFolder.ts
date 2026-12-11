@@ -18,6 +18,61 @@ export type SshRunResult = {
   stderr: string;
 };
 
+export type SshCaptureResult = SshRunResult & { stdout: string };
+
+/** Exécute une commande SSH et renvoie la sortie standard. */
+export async function sshCapture(
+  alias: string,
+  remoteCommand: string
+): Promise<SshCaptureResult> {
+  try {
+    const { stdout, stderr } = await execFileAsync(
+      "ssh",
+      [
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=15",
+        "-o",
+        "ControlMaster=no",
+        "-o",
+        "ControlPath=none",
+        alias,
+        remoteCommand,
+      ],
+      { encoding: "utf8", timeout: 30_000, maxBuffer: 4 * 1024 * 1024 }
+    );
+    return {
+      code: 0,
+      stdout: typeof stdout === "string" ? stdout : "",
+      stderr: typeof stderr === "string" ? stderr : "",
+    };
+  } catch (error) {
+    const err = error as NodeJS.ErrnoException & {
+      status?: number;
+      code?: string | number;
+      stdout?: string;
+      stderr?: string;
+    };
+    if (err.code === "ENOENT") {
+      throw new Error(
+        vscode.l10n.t(
+          "SSH client not found. Install OpenSSH to create remote folders."
+        )
+      );
+    }
+    const stderr = typeof err.stderr === "string" ? err.stderr.trim() : "";
+    const stdout = typeof err.stdout === "string" ? err.stdout : "";
+    if (typeof err.status === "number") {
+      return { code: err.status, stdout, stderr };
+    }
+    if (typeof err.code === "number") {
+      return { code: err.code, stdout, stderr };
+    }
+    throw error;
+  }
+}
+
 /** Sonde SSH légère (poste local) ; ne participe pas au multiplex Remote-SSH. */
 export async function sshConnectProbe(
   alias: string,

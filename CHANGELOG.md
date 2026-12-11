@@ -4,6 +4,8 @@
 
 - Libellé d'hôte dans l'arbre décorrélé de l'alias SSH via `folders.<libellé>.Source`.
 - Au chargement, `Source` manquant est complété avec la clé actuelle (sauvegarde `ssh-folders.json.source.bak` à la première migration).
+- Segment **Actions** dans la barre latérale, avec le scan des sous-dossiers immédiats vers `ssh-folders.json`.
+- Le scan distant exécute le warmup SSH (`ConnectWarmup`) avant la connexion, puis réessaie une fois si la première commande échoue.
 
 ## 0.3.2
 

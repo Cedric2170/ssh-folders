@@ -40,6 +40,7 @@ Icônes : **server** = hôte SSH · **device-desktop** = VirtualHost local · **
 - Hôtes depuis `~/.ssh/config` (ou `remote.SSH.configFile`).
 - Favoris distants → Remote-SSH ; locaux → ouverture `file://` sous un `VirtualHost`.
 - Trois vues : par hôte, A-Z, derniers accès.
+- Segment **Actions** : scanner un dossier et ajouter ses sous-dossiers immédiats.
 - Ajouter / renommer / supprimer depuis l'arbre ; ouvrir dans la fenêtre courante ou une nouvelle.
 
 ### Installation
@@ -144,6 +145,7 @@ Icons: **server** = SSH host · **device-desktop** = local VirtualHost · **symb
 - Hosts from `~/.ssh/config` (or `remote.SSH.configFile`).
 - Remote favorites → Remote-SSH; local folders → `file://` under a `VirtualHost`.
 - Three views: by host, A-Z, recent.
+- **Actions** section: scan a folder and add its immediate subfolders.
 - Add / rename / remove from the tree; open in the current window or a new one.
 
 ### Installation

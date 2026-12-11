@@ -1767,6 +1767,78 @@ export function labelFromDefaultFolder(
   return path.posix.basename(normalizedPath);
 }
 
+/** Ajoute plusieurs dossiers distants absents. Retourne le nombre ajouté. */
+export async function addFolderEntries(
+  host: string,
+  entries: FolderEntry[]
+): Promise<number> {
+  const data = await readFoldersFile();
+  const key = existingHostKey(data, host) ?? host;
+  const list = data.folders[key] ?? [];
+  let added = 0;
+  for (const entry of entries) {
+    if (list.some((item) => item.path === entry.path)) {
+      continue;
+    }
+    if (foldersForHost(data, key).some((item) => item.path === entry.path)) {
+      continue;
+    }
+    list.push(entry);
+    added += 1;
+  }
+  if (added === 0) {
+    return 0;
+  }
+  data.folders[key] = list;
+  if (!data.hostFolderSettings?.[key]?.Source?.trim()) {
+    data.hostFolderSettings = {
+      ...(data.hostFolderSettings ?? {}),
+      [key]: {
+        ...(data.hostFolderSettings?.[key] ?? {}),
+        Source: data.hostFolderSettings?.[key]?.Source?.trim() || host,
+      },
+    };
+  }
+  await writeFoldersFile(data);
+  return added;
+}
+
+/** Ajoute plusieurs dossiers locaux absents sous un VirtualHost. */
+export async function addLocalFolderEntries(
+  virtualHost: string,
+  entries: LocalFolderEntry[]
+): Promise<number> {
+  const data = await readFoldersFile();
+  const group =
+    existingVirtualHostName(data, virtualHost) ?? virtualHost.trim();
+  const list = data.local ?? [];
+  let added = 0;
+  for (const entry of entries) {
+    const pathValue = assertLocalPath(entry.path);
+    if (
+      list.some(
+        (item) =>
+          sameHost(item.VirtualHost, group) &&
+          sameLocalPath(item.path, pathValue)
+      )
+    ) {
+      continue;
+    }
+    list.push({
+      VirtualHost: group,
+      path: pathValue,
+      ...(entry.label?.trim() ? { label: entry.label.trim() } : {}),
+    });
+    added += 1;
+  }
+  if (added === 0) {
+    return 0;
+  }
+  data.local = list;
+  await writeFoldersFile(data);
+  return added;
+}
+
 export async function addFolderEntry(
   host: string,
   entry: FolderEntry
