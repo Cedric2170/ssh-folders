@@ -8,7 +8,24 @@ Une section déjà présente n'est pas réécrite.
 
 Le journal complet est versionné sur **`dev`**. Sur **`main`**, `npm run package` le recharge depuis **`dev`** si le fichier local est absent ou tronqué.
 
-<!-- rev:bc5dd4f14bc61dfb0efccc872832c20bbc1fda19 -->
+<!-- rev:fb487531249063669b1ecfe066d919e48da111c9 -->
+
+## 0.4.0
+
+- feat: mise au propre du JSON et version 0.4.0
+- feat: segment Actions avec scan des sous-dossiers
+- feat: libellé d'hôte distinct de l'alias SSH via Source
+- fix: hôte distant hors ligne, ping avant warmup, filtres couleur par label
+- fix: release main via worktree sans toucher au clone dev
+- fix: préserver vsix/README.md depuis dev au package sur main
+- fix: verify main arbre VSIX sans src/test; skill alignée
+- feat: publication package depuis main (prepublish sans src)
+- fix: bloquer package/publish hors branche dev
+- todo
+- fix: ne pas versionner out/*.map sur main
+- fix: exclure todo*.md du VSIX
+- chore: release 0.3.2 (docs, release:check, arbre main Marketplace)
+
 
 ## 0.3.2
 
