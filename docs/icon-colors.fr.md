@@ -45,16 +45,31 @@ Pour un **dossier** dont le chemin contient `shared`, utiliser un filtre `path` 
 
 ## Filtres
 
-Tableau ordonné dans `defaults.IconColorFilters`. Critères présents = tous requis (ET). Jokers `*`, `?` sur `name` et `path`.
+Tableau ordonné dans `defaults.IconColorFilters`. Critères présents = tous requis (ET). Jokers `*`, `?` sur `name`, `label` et `path`.
 
 | Champ | Rôle |
 | --- | --- |
 | `scope` | `host` ou `folder` (obligatoire) |
 | `color` | Palette (obligatoire) |
 | `name` | Motif sur alias (hôte : alias ; dossier : alias parent) |
-| `path` | Motif sur le chemin complet |
+| `label` | Motif sur le champ `label` de l'entrée dossier (`scope` `folder` uniquement) |
+| `path` | Motif sur le chemin POSIX **complet** (dossiers). Optionnel : si absent, le filtre ne restreint pas le chemin |
 | `favorite` | `true` si entrée favorite |
 | `archive` | `true` si archive (`ArchiveParents`, dossiers seulement) |
+
+Pour colorier un dossier par son libellé (ex. `traefik`), préférer `label` plutôt qu'un segment dans `path` :
+
+~~~json
+{ "scope": "folder", "label": "traefik", "color": "coral" }
+~~~
+
+Affinez avec `path` si besoin (ex. exclure un autre hôte ou un chemin voisin) :
+
+~~~json
+{ "scope": "folder", "label": "traefik", "path": "*/traefik", "color": "coral" }
+~~~
+
+À la mise à jour, un ancien filtre `{ "path": "traefik" }` (sans `/` ni joker) est converti en `{ "label": "traefik" }` ; une copie du JSON d'origine est enregistrée à côté du fichier config (`*.icon-color-filters.bak`).
 
 Exemple :
 
@@ -65,7 +80,8 @@ Exemple :
   { "scope": "folder", "favorite": true, "color": "yellow" },
   { "scope": "folder", "archive": true, "color": "grey" },
   { "scope": "folder", "path": "*shared*", "color": "green" },
-  { "scope": "folder", "path": "*_old*", "color": "grey" }
+  { "scope": "folder", "path": "*_old*", "color": "grey" },
+  { "scope": "folder", "label": "traefik", "color": "coral" }
 ]
 ~~~
 

@@ -4,6 +4,7 @@ import {
   connectWarmupOptions,
   type FoldersFile,
 } from "./foldersConfig";
+import { ensureHostReachableByPing } from "./hostReachability";
 import { sshConnectProbe } from "./projectFolder";
 
 function delay(ms: number): Promise<void> {
@@ -20,9 +21,12 @@ function delay(ms: number): Promise<void> {
 export async function runConnectWarmupIfNeeded(
   alias: string,
   data: FoldersFile | undefined
-): Promise<void> {
+): Promise<boolean> {
   if (!connectWarmupEnabled(data, alias)) {
-    return;
+    return true;
+  }
+  if (!(await ensureHostReachableByPing(alias))) {
+    return false;
   }
   const { attempts, delayMs } = connectWarmupOptions(data);
   const title = vscode.l10n.t("Warming up SSH route for {0}…", alias);
@@ -45,4 +49,5 @@ export async function runConnectWarmupIfNeeded(
       }
     }
   );
+  return true;
 }

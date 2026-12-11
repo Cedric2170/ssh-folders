@@ -293,10 +293,15 @@
                 "minLength": 1,
                 "description": "Motif sur l'alias (hôte ou parent du dossier). Jokers * et ?.\n\nPattern on alias (host or folder parent). Wildcards `*` and `?`."
               },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Motif sur le champ `label` de l'entrée dossier (`scope` `folder` uniquement). Jokers * et ?. Si `path` est absent, tout chemin est accepté.\n\nPattern on the folder entry `label` field (`scope` `folder` only). Wildcards `*` and `?`. When `path` is omitted, any path matches."
+              },
               "path": {
                 "type": "string",
                 "minLength": 1,
-                "description": "Motif sur le chemin (dossiers, scope folder). Jokers * et ?.\n\nPath pattern (folders, `scope` `folder`). Wildcards `*` and `?`."
+                "description": "Motif sur le chemin POSIX complet (dossiers, scope folder). Jokers * et ?. Optionnel si `label`, `favorite` ou `archive` suffit.\n\nFull POSIX path pattern (folders, `scope` `folder`). Wildcards `*` and `?`. Optional when `label`, `favorite`, or `archive` is enough."
               },
               "favorite": {
                 "type": "boolean",

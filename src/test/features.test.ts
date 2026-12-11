@@ -26,6 +26,7 @@ import {
   listLocalSubdirectories,
   localFoldersForHost,
   localVirtualHosts,
+  migrateLegacyIconColorFilters,
   normalizeFileWithMeta,
   pathParentName,
   readFoldersFile,
@@ -635,6 +636,70 @@ describe("icon palette", () => {
     assert.strictEqual(
       resolveFolderIconPalette("web", data.folders.web[1], data),
       undefined
+    );
+  });
+
+  it("filtre dossier label (path optionnel)", () => {
+    const data: FoldersFile = {
+      folders: {
+        web: [
+          { path: "/opt/docker/projects/traefik", label: "traefik" },
+          {
+            path: "/opt/docker/projects/traefik-registrator",
+            label: "traefik-registrator",
+          },
+          { path: "/opt/app", label: "app" },
+        ],
+      },
+      defaults: {
+        IconColorFilters: [
+          { scope: "folder", label: "traefik", color: "coral" },
+        ],
+      },
+    };
+    assert.strictEqual(
+      resolveFolderIconPalette("web", data.folders.web[0], data),
+      "coral"
+    );
+    assert.strictEqual(
+      resolveFolderIconPalette("web", data.folders.web[1], data),
+      undefined
+    );
+    assert.strictEqual(
+      resolveFolderIconPalette("web", data.folders.web[2], data),
+      undefined
+    );
+  });
+
+  it("migrateLegacyIconColorFilters path court → label", () => {
+    const { filters, changed } = migrateLegacyIconColorFilters([
+      { scope: "folder", path: "traefik", color: "coral" },
+      { scope: "folder", path: "*shared*", color: "green" },
+      { scope: "folder", path: "/opt/x", color: "blue" },
+    ]);
+    assert.strictEqual(changed, true);
+    assert.deepStrictEqual(filters, [
+      { scope: "folder", color: "coral", label: "traefik" },
+      { scope: "folder", path: "*shared*", color: "green" },
+      { scope: "folder", path: "/opt/x", color: "blue" },
+    ]);
+    const normalized = normalizeFileWithMeta({
+      folders: {},
+      defaults: { IconColorFilters: filters },
+    });
+    assert.strictEqual(normalized.migratedIconColorFilters, false);
+    const fromLegacy = normalizeFileWithMeta({
+      folders: {},
+      defaults: {
+        IconColorFilters: [
+          { scope: "folder", path: "traefik", color: "coral" },
+        ],
+      },
+    });
+    assert.strictEqual(fromLegacy.migratedIconColorFilters, true);
+    assert.deepStrictEqual(
+      fromLegacy.data.defaults?.IconColorFilters?.[0],
+      { scope: "folder", color: "coral", label: "traefik" }
     );
   });
 

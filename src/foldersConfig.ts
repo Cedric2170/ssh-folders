@@ -77,6 +77,8 @@ export interface IconColorFilter {
   scope: IconColorFilterScope;
   color: IconPaletteName;
   name?: string;
+  /** Motif sur le champ `label` de l'entrée dossier (`scope` `folder` uniquement). */
+  label?: string;
   path?: string;
   favorite?: boolean;
   archive?: boolean;
@@ -223,6 +225,8 @@ export interface FolderDefaults {
 /** Réglages d'un alias sous `folders.<host>` (forme objet JSON). */
 export interface HostFolderSettings {
   DefaultHostFolder?: string;
+  /** Alias SSH / Remote Explorer. Absent = la clé JSON fait foi. */
+  Source?: string;
 }
 
 export interface FoldersFile {
@@ -422,6 +426,73 @@ export function repairPathUnderProjectsRoot(
   return `${root}/${rest.replace(/^\/+/, "")}`;
 }
 
+/** Alias SSH d'une clé `folders` : `Source` s'il est défini, sinon la clé. */
+export function hostSourceAlias(
+  data: FoldersFile | undefined,
+  jsonKey: string
+): string {
+  const settings = data?.hostFolderSettings;
+  if (!settings) {
+    return jsonKey;
+  }
+  const settingsKey =
+    Object.keys(settings).find((key) => key === jsonKey) ??
+    Object.keys(settings).find((key) => sameHost(key, jsonKey));
+  const source = settingsKey ? settings[settingsKey]?.Source?.trim() : "";
+  return source || jsonKey;
+}
+
+function foldersLookupKeys(data: FoldersFile): string[] {
+  const keys = Object.keys(data.folders);
+  for (const key of Object.keys(data.hostFolderSettings ?? {})) {
+    if (!keys.some((existing) => existing === key)) {
+      keys.push(key);
+    }
+  }
+  return keys;
+}
+
+/**
+ * Clé JSON canonique pour un alias SSH ou un libellé affiché.
+ * Correspondance `Source` d'abord (premier gagnant si doublon), puis la clé.
+ */
+export function resolveFoldersJsonKey(
+  data: FoldersFile | undefined,
+  sshOrKey: string
+): string | undefined {
+  if (!data) {
+    return undefined;
+  }
+  const keys = foldersLookupKeys(data);
+  const bySource = keys.find((key) =>
+    sameHost(hostSourceAlias(data, key), sshOrKey)
+  );
+  if (bySource) {
+    return bySource;
+  }
+  return keys.find((key) => sameHost(key, sshOrKey));
+}
+
+/** Libellé SSH-Folders : clé JSON si l'hôte a une entrée, sinon l'alias. */
+export function hostDisplayLabel(
+  data: FoldersFile | undefined,
+  sshAlias: string,
+  local = false
+): string {
+  if (local || !data) {
+    return sshAlias;
+  }
+  return resolveFoldersJsonKey(data, sshAlias) ?? sshAlias;
+}
+
+/** Infobulle hôte : « libellé (Source) » si les deux noms diffèrent. */
+export function hostDisplayTooltip(display: string, source: string): string {
+  if (sameHost(display, source)) {
+    return display;
+  }
+  return `${display} (${source})`;
+}
+
 export function foldersForHost(
   data: FoldersFile,
   host: string
@@ -429,7 +500,8 @@ export function foldersForHost(
   const entries: FolderEntry[] = [];
   const seen = new Set<string>();
   for (const [key, list] of Object.entries(data.folders)) {
-    if (!sameHost(key, host)) {
+    const source = hostSourceAlias(data, key);
+    if (!sameHost(source, host) && !sameHost(key, host)) {
       continue;
     }
     for (const entry of list) {
@@ -499,7 +571,14 @@ export function findLocalFolderEntry(
 }
 
 function existingHostKey(data: FoldersFile, host: string): string | undefined {
-  return Object.keys(data.folders).find((key) => sameHost(key, host));
+  const resolved = resolveFoldersJsonKey(data, host);
+  if (!resolved) {
+    return undefined;
+  }
+  if (Object.prototype.hasOwnProperty.call(data.folders, resolved)) {
+    return resolved;
+  }
+  return Object.keys(data.folders).find((key) => sameHost(key, resolved));
 }
 
 function existingVirtualHostName(
@@ -549,23 +628,30 @@ function parseHostFoldersValue(raw: unknown): {
   }
   const rec = raw as Record<string, unknown>;
   const items = normalizeFolderEntryList(rec.items ?? rec.folders ?? rec.entries);
-  if (!Object.prototype.hasOwnProperty.call(rec, "DefaultHostFolder")) {
-    return items.length > 0 ? { items } : { items: [] };
+  const settings: HostFolderSettings = {};
+  let hasSettings = false;
+  if (typeof rec.Source === "string" && rec.Source.trim()) {
+    settings.Source = rec.Source.trim();
+    hasSettings = true;
   }
-  if (typeof rec.DefaultHostFolder !== "string") {
-    return { items };
+  if (Object.prototype.hasOwnProperty.call(rec, "DefaultHostFolder")) {
+    if (typeof rec.DefaultHostFolder !== "string") {
+      return hasSettings ? { items, settings } : { items };
+    }
+    const trimmed = rec.DefaultHostFolder.trim();
+    if (trimmed) {
+      expandDefaultHostFolderTemplate(trimmed, "user");
+    }
+    settings.DefaultHostFolder = trimmed ? trimmed : "";
+    hasSettings = true;
   }
-  const trimmed = rec.DefaultHostFolder.trim();
-  if (trimmed) {
-    expandDefaultHostFolderTemplate(trimmed, "user");
+  if (hasSettings) {
+    return { items, settings };
   }
-  return {
-    items,
-    settings: { DefaultHostFolder: trimmed ? trimmed : "" },
-  };
+  return items.length > 0 ? { items } : { items: [] };
 }
 
-/** Sérialise `folders` (tableau ou bloc réglages + `items`). */
+/** Sérialise `folders` en bloc `{ Source, DefaultHostFolder?, items }`. */
 export function serializeFoldersForJson(
   data: FoldersFile
 ): Record<string, unknown> {
@@ -580,13 +666,17 @@ export function serializeFoldersForJson(
     const hasDefault =
       block &&
       Object.prototype.hasOwnProperty.call(block, "DefaultHostFolder");
+    const source = block?.Source?.trim() || host;
+    if (!hasDefault && items.length === 0 && !block?.Source?.trim()) {
+      continue;
+    }
+    const serialized: Record<string, unknown> = { Source: source };
     if (hasDefault) {
-      out[host] = {
-        DefaultHostFolder: block.DefaultHostFolder ?? "",
-        items,
-      };
-    } else if (items.length > 0) {
-      out[host] = items;
+      serialized.DefaultHostFolder = block.DefaultHostFolder ?? "";
+    }
+    serialized.items = items;
+    if (hasDefault || items.length > 0 || Boolean(block?.Source?.trim())) {
+      out[host] = serialized;
     }
   }
   return out;
@@ -787,11 +877,48 @@ export function parseActiveColor(raw: unknown): ActiveColor | undefined {
 function iconColorFilterHasMatcher(filter: IconColorFilter): boolean {
   return (
     filter.name !== undefined ||
+    filter.label !== undefined ||
     filter.path !== undefined ||
     filter.favorite === true ||
     filter.archive === true
   );
 }
+
+/** Ancien raccourci : `path` sans `/` ni joker → `label` (entrée dossier). */
+export function migrateLegacyIconColorFilters(
+  filters: unknown
+): { filters: unknown; changed: boolean } {
+  if (!Array.isArray(filters)) {
+    return { filters, changed: false };
+  }
+  let changed = false;
+  const next = filters.map((item) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      return item;
+    }
+    const rec = item as Record<string, unknown>;
+    if (rec.scope !== "folder") {
+      return item;
+    }
+    if (typeof rec.label === "string" && rec.label.trim()) {
+      return item;
+    }
+    if (typeof rec.path !== "string") {
+      return item;
+    }
+    const path = rec.path.trim();
+    if (!path || /[*?]/.test(path) || path.includes("/")) {
+      return item;
+    }
+    const { path: _legacy, ...rest } = rec;
+    changed = true;
+    return { ...rest, label: path };
+  });
+  return { filters: next, changed };
+}
+
+export const ICON_COLOR_FILTERS_BAK_SUFFIX = ".icon-color-filters.bak";
+export const HOST_SOURCE_BAK_SUFFIX = ".source.bak";
 
 function isIconColorFilterScope(value: unknown): value is IconColorFilterScope {
   return value === "host" || value === "folder";
@@ -815,6 +942,9 @@ export function normalizeIconColorFilter(
   if (typeof rec.name === "string" && rec.name.trim()) {
     filter.name = rec.name.trim();
   }
+  if (typeof rec.label === "string" && rec.label.trim()) {
+    filter.label = rec.label.trim();
+  }
   if (typeof rec.path === "string" && rec.path.trim()) {
     filter.path = rec.path.trim();
   }
@@ -827,7 +957,10 @@ export function normalizeIconColorFilter(
   if (!iconColorFilterHasMatcher(filter)) {
     return undefined;
   }
-  if (filter.scope === "host" && (filter.archive === true || filter.path)) {
+  if (
+    filter.scope === "host" &&
+    (filter.archive === true || filter.path || filter.label)
+  ) {
     return undefined;
   }
   return filter;
@@ -921,7 +1054,12 @@ export function hostDefaultFolderOverride(
   if (!map || typeof map !== "object") {
     return undefined;
   }
-  const key = Object.keys(map).find((entry) => sameHost(entry, alias));
+  const resolved = resolveFoldersJsonKey(data, alias);
+  const key =
+    (resolved &&
+      (Object.keys(map).find((entry) => entry === resolved) ??
+        Object.keys(map).find((entry) => sameHost(entry, resolved)))) ||
+    Object.keys(map).find((entry) => sameHost(entry, alias));
   if (!key) {
     return undefined;
   }
@@ -1058,11 +1196,35 @@ function normalizeFile(raw: unknown): FoldersFile {
 export function normalizeFileWithMeta(raw: unknown): {
   data: FoldersFile;
   repairedPaths: boolean;
+  migratedIconColorFilters: boolean;
+  migratedHostSource: boolean;
 } {
   if (!raw || typeof raw !== "object") {
-    return { data: { ...EMPTY_FILE }, repairedPaths: false };
+    return {
+      data: { ...EMPTY_FILE },
+      repairedPaths: false,
+      migratedIconColorFilters: false,
+      migratedHostSource: false,
+    };
   }
-  const source = raw as FoldersFile;
+  let source = raw as FoldersFile;
+  let migratedIconColorFilters = false;
+  const rawDefaultsForMigrate = source.defaults as Record<string, unknown> | undefined;
+  if (rawDefaultsForMigrate && Array.isArray(rawDefaultsForMigrate.IconColorFilters)) {
+    const { filters, changed } = migrateLegacyIconColorFilters(
+      rawDefaultsForMigrate.IconColorFilters
+    );
+    if (changed) {
+      migratedIconColorFilters = true;
+      source = {
+        ...source,
+        defaults: {
+          ...(source.defaults ?? {}),
+          IconColorFilters: filters as IconColorFilter[],
+        },
+      };
+    }
+  }
   const foldersRaw = source.folders;
   // `folders` absent ou invalide : on garde quand même `local[]` (VirtualHost).
   const folders: Record<string, FolderEntry[]> = {};
@@ -1092,6 +1254,7 @@ export function normalizeFileWithMeta(raw: unknown): {
       }
       const trimmed = value.trim();
       hostFolderSettings[host] = {
+        ...hostFolderSettings[host],
         DefaultHostFolder: trimmed ? trimmed : "",
       };
     }
@@ -1144,7 +1307,16 @@ export function normalizeFileWithMeta(raw: unknown): {
       ...(defaults ? { defaults } : {}),
     },
     repairedPaths,
+    migratedIconColorFilters,
   };
+}
+
+async function backupFoldersFileBeforeMigration(
+  filePath: string,
+  content: string,
+  suffix: string
+): Promise<void> {
+  await fs.writeFile(`${filePath}${suffix}`, content, "utf8");
 }
 
 let foldersCache: { path: string; data: FoldersFile } | undefined;
@@ -1185,7 +1357,8 @@ async function loadFoldersFile(filePath: string): Promise<FoldersFile> {
     );
   }
 
-  const { data, repairedPaths } = normalizeFileWithMeta(parsed);
+  const { data, repairedPaths, migratedIconColorFilters } =
+    normalizeFileWithMeta(parsed);
   const rawDefaults =
     parsed && typeof parsed === "object"
       ? (parsed as FoldersFile).defaults
@@ -1198,7 +1371,18 @@ async function loadFoldersFile(filePath: string): Promise<FoldersFile> {
     seedDefaultLocal: !rawHadLocal,
   });
   foldersCache = { path: filePath, data: merged.data };
-  if (merged.added || (repairedPaths && !isDevMode())) {
+  const persistRepair =
+    repairedPaths && !isDevMode();
+  const persistIconFilterMigration =
+    migratedIconColorFilters && !isDevMode();
+  if (merged.added || persistRepair || persistIconFilterMigration) {
+    if (persistIconFilterMigration) {
+      await backupFoldersFileBeforeMigration(
+        filePath,
+        content,
+        ICON_COLOR_FILTERS_BAK_SUFFIX
+      );
+    }
     await writeFoldersFile(merged.data);
   }
   return foldersCache.data;

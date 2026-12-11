@@ -19,6 +19,7 @@ import {
   lastFolderRank,
   normalizeHostConnectWarmup,
   normalizeHostIconColors,
+  migrateLegacyIconColorFilters,
   normalizeIconColorFilter,
   parseActiveColor,
   projectsRootForHost,
@@ -115,6 +116,26 @@ describe("foldersConfig — réglages et motifs", () => {
       normalizeIconColorFilter({ scope: "host", color: "blue" }),
       undefined
     );
+    assert.deepStrictEqual(
+      normalizeIconColorFilter({
+        scope: "folder",
+        label: "traefik",
+        color: "coral",
+      }),
+      { scope: "folder", label: "traefik", color: "coral" }
+    );
+    assert.strictEqual(
+      normalizeIconColorFilter({
+        scope: "host",
+        label: "x",
+        color: "blue",
+      }),
+      undefined
+    );
+    const migrated = migrateLegacyIconColorFilters([
+      { scope: "folder", path: "traefik", color: "coral" },
+    ]);
+    assert.strictEqual(migrated.changed, true);
     assert.deepStrictEqual(
       normalizeHostConnectWarmup({ "vpn-*": true, "": false, bad: "x" }),
       { "vpn-*": true }

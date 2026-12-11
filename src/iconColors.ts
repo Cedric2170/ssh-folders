@@ -66,6 +66,7 @@ function pathPatternMatches(pattern: string, folderPath: string): boolean {
 function filterHasMatcher(filter: IconColorFilter): boolean {
   return (
     filter.name !== undefined ||
+    filter.label !== undefined ||
     filter.path !== undefined ||
     filter.favorite === true ||
     filter.archive === true
@@ -121,7 +122,7 @@ function filterMatchesHost(
   if (filter.scope !== "host" || !filterHasMatcher(filter)) {
     return false;
   }
-  if (filter.archive === true || filter.path) {
+  if (filter.archive === true || filter.path || filter.label) {
     return false;
   }
   if (filter.favorite === true && !isFavoriteHost(alias, data)) {
@@ -153,6 +154,12 @@ function filterMatchesFolder(
   }
   if (filter.name && !hostPatternMatches(filter.name, alias)) {
     return false;
+  }
+  if (filter.label) {
+    const entryLabel = entry.label?.trim();
+    if (!entryLabel || !hostPatternMatches(filter.label, entryLabel)) {
+      return false;
+    }
   }
   if (filter.path && !pathPatternMatches(filter.path, entry.path)) {
     return false;

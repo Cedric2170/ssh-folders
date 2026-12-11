@@ -19,6 +19,7 @@ import {
   listHostAliases,
   sameHost,
   sameRemotePath,
+  sshHostNameForHost,
   sshRemoteAuthority,
   sshUserForHost,
 } from "../sshConfig";
@@ -149,5 +150,10 @@ describe("sshConfig — parse ~/.ssh/config", () => {
 
   it("sshUserForHost lit la directive User", async () => {
     assert.strictEqual(await sshUserForHost("demo-docker"), os.userInfo().username);
+  });
+
+  it("sshHostNameForHost lit la directive HostName", async () => {
+    assert.strictEqual(await sshHostNameForHost("demo-docker"), "example.com");
+    assert.strictEqual(await sshHostNameForHost("unknown-alias"), "unknown-alias");
   });
 });

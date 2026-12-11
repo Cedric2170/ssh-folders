@@ -4,6 +4,7 @@ import * as path from "path";
 import { promisify } from "util";
 import * as vscode from "vscode";
 import { expandLocalPath } from "./foldersConfig";
+import { ensureHostReachableByPing } from "./hostReachability";
 
 const execFileAsync = promisify(execFile);
 
@@ -177,6 +178,22 @@ export async function confirmAndCreateProjectFolder(options: {
   local: boolean;
 }): Promise<boolean> {
   const { alias, folderPath, local } = options;
+  if (!local) {
+    if (!(await ensureHostReachableByPing(alias))) {
+      return false;
+    }
+    const probe = await sshConnectProbe(alias, "true");
+    if (probe.code !== 0) {
+      void vscode.window.showErrorMessage(
+        vscode.l10n.t(
+          "Cannot reach host {0} via SSH.{1}",
+          alias,
+          probe.stderr ? ` ${probe.stderr}` : ""
+        )
+      );
+      return false;
+    }
+  }
   const exists = local
     ? await localDirExists(folderPath)
     : await remoteDirExists(alias, folderPath);

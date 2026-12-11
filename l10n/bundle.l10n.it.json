@@ -75,5 +75,7 @@
   "Folder \"{0}\" does not exist on {1}. Create it (including any missing parent folders)?": "La cartella \"{0}\" non esiste su {1}. Crearla (inclusi eventuali genitori mancanti)?",
   "Folder \"{0}\" created on {1}.": "Cartella \"{0}\" creata su {1}.",
   "Warming up SSH route for {0}…": "Preparazione del percorso SSH per {0}…",
-  "Attempt {0} of {1}": "Tentativo {0} di {1}"
+  "Attempt {0} of {1}": "Tentativo {0} di {1}",
+  "Host \"{0}\" is not connected in this window. Connect with Remote-SSH first, or use Open in new window.": "L'host \"{0}\" non è connesso in questa finestra. Connettetevi prima con Remote-SSH o usate Apri in una nuova finestra.",
+  "Host \"{0}\" is unreachable (no ping response from {1}).": "L'host \"{0}\" non è raggiungible (nessuna risposta ping da {1})."
 }

@@ -37,7 +37,8 @@
       { "scope": "folder", "path": "*shared*", "color": "green" },
       { "scope": "folder", "archive": true, "color": "grey" },
       { "scope": "folder", "favorite": true, "color": "yellow" },
-      { "scope": "folder", "path": "*_old*", "color": "grey" }
+      { "scope": "folder", "path": "*_old*", "color": "grey" },
+      { "scope": "folder", "label": "traefik", "color": "coral" }
     ]
   },
   "local": [

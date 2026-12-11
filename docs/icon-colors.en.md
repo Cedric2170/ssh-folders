@@ -45,16 +45,31 @@ To color **folders** whose path contains `shared`, use a `path` filter (not `Hos
 
 ## Filters
 
-Ordered array in `defaults.IconColorFilters`. Set criteria must all match (AND). `*`, `?` wildcards on `name` and `path`.
+Ordered array in `defaults.IconColorFilters`. Set criteria must all match (AND). `*`, `?` wildcards on `name`, `label`, and `path`.
 
 | Field | Role |
 | --- | --- |
 | `scope` | `host` or `folder` (required) |
 | `color` | Palette name (required) |
 | `name` | Pattern on alias (host : alias ; folder : parent alias) |
-| `path` | Pattern on full path |
+| `label` | Pattern on the folder entry `label` field (`scope` `folder` only) |
+| `path` | Pattern on the **full** POSIX path (folders). Optional: when omitted, the filter does not restrict path |
 | `favorite` | `true` when entry is a favorite |
 | `archive` | `true` when archive (`ArchiveParents`, folders only) |
+
+To color by display label (e.g. `traefik`), use `label` instead of a bare segment in `path` :
+
+~~~json
+{ "scope": "folder", "label": "traefik", "color": "coral" }
+~~~
+
+Combine with `path` when you need a tighter match :
+
+~~~json
+{ "scope": "folder", "label": "traefik", "path": "*/traefik", "color": "coral" }
+~~~
+
+On upgrade, a legacy filter `{ "path": "traefik" }` (no `/` or wildcards) is rewritten as `{ "label": "traefik" }`; the previous JSON is copied next to the config file (`*.icon-color-filters.bak`).
 
 Example :
 
@@ -65,7 +80,8 @@ Example :
   { "scope": "folder", "favorite": true, "color": "yellow" },
   { "scope": "folder", "archive": true, "color": "grey" },
   { "scope": "folder", "path": "*shared*", "color": "green" },
-  { "scope": "folder", "path": "*_old*", "color": "grey" }
+  { "scope": "folder", "path": "*_old*", "color": "grey" },
+  { "scope": "folder", "label": "traefik", "color": "coral" }
 ]
 ~~~
 

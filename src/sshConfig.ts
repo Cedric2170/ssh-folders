@@ -541,19 +541,35 @@ export async function canonicalHostAlias(name: string): Promise<string> {
   return aliases.find((alias) => sameHost(alias, name)) ?? name;
 }
 
-/** Utilisateur SSH pour l'alias (directive `User`, sinon login local). */
-export async function sshUserForHost(alias: string): Promise<string> {
+async function computeHostSection(
+  alias: string
+): Promise<ReturnType<typeof SSHConfig.prototype.compute> | undefined> {
   const host = await canonicalHostAlias(alias);
   const configPath = getSshConfigPath();
   const seen = new Set<string>();
   const includePatterns: string[] = [];
   const content = await readWithIncludes(configPath, seen, includePatterns);
-  if (content.trim()) {
-    const parsed = SSHConfig.parse(content);
-    const resolved = parsed.compute(host) as { User?: unknown };
-    if (typeof resolved.User === "string" && resolved.User.trim()) {
-      return resolved.User.trim();
-    }
+  if (!content.trim()) {
+    return undefined;
+  }
+  const parsed = SSHConfig.parse(content);
+  return parsed.compute(host);
+}
+
+/** HostName résolu pour l'alias (directive `HostName`, sinon l'alias). */
+export async function sshHostNameForHost(alias: string): Promise<string> {
+  const resolved = await computeHostSection(alias);
+  if (typeof resolved?.HostName === "string" && resolved.HostName.trim()) {
+    return resolved.HostName.trim();
+  }
+  return canonicalHostAlias(alias);
+}
+
+/** Utilisateur SSH pour l'alias (directive `User`, sinon login local). */
+export async function sshUserForHost(alias: string): Promise<string> {
+  const resolved = await computeHostSection(alias);
+  if (typeof resolved?.User === "string" && resolved.User.trim()) {
+    return resolved.User.trim();
   }
   return os.userInfo().username;
 }

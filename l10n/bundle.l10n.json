@@ -75,5 +75,7 @@
   "Dev mode: refused to write this file. ~/.ssh and the repo are not modified.": "Dev mode: refused to write this file. ~/.ssh and the repo are not modified.",
   "SSH - Folders: host script \"{0}\" failed ({1}).": "SSH - Folders: host script \"{0}\" failed ({1}).",
   "Warming up SSH route for {0}…": "Warming up SSH route for {0}…",
-  "Attempt {0} of {1}": "Attempt {0} of {1}"
+  "Attempt {0} of {1}": "Attempt {0} of {1}",
+  "Host \"{0}\" is not connected in this window. Connect with Remote-SSH first, or use Open in new window.": "Host \"{0}\" is not connected in this window. Connect with Remote-SSH first, or use Open in new window.",
+  "Host \"{0}\" is unreachable (no ping response from {1}).": "Host \"{0}\" is unreachable (no ping response from {1})."
 }

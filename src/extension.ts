@@ -191,8 +191,11 @@ async function openRemoteHost(
       skipFolderCreate: true,
     });
   }
-  if (!isRemoteHostLiveInWindow(host)) {
-    await runConnectWarmupIfNeeded(host, data);
+  if (
+    !isRemoteHostLiveInWindow(host) &&
+    !(await runConnectWarmupIfNeeded(host, data))
+  ) {
+    return undefined;
   }
   await recordAccess({ kind: "host", alias: host });
   return vscode.commands.executeCommand("vscode.newWindow", {
@@ -209,6 +212,15 @@ async function openRemoteFolder(
 ): Promise<unknown> {
   const host = await canonicalHostAlias(alias);
   const data = await readFoldersFile();
+  if (!newWindow && !isRemoteHostLiveInWindow(host)) {
+    void vscode.window.showWarningMessage(
+      vscode.l10n.t(
+        'Host "{0}" is not connected in this window. Connect with Remote-SSH first, or use Open in new window.',
+        host
+      )
+    );
+    return undefined;
+  }
   const liveAuthority = vscode.workspace.workspaceFolders?.find((folder) => {
     if (folder.uri.scheme !== "vscode-remote") {
       return false;
@@ -216,10 +228,10 @@ async function openRemoteFolder(
     const remoteHost = hostFromRemoteAuthority(folder.uri.authority);
     return remoteHost ? sameHost(remoteHost, host) : false;
   })?.uri.authority;
-  if (!liveAuthority) {
-    await runConnectWarmupIfNeeded(host, data);
+  if (!liveAuthority && !(await runConnectWarmupIfNeeded(host, data))) {
+    return undefined;
   }
-  if (!options?.skipFolderCreate) {
+  if (!options?.skipFolderCreate && liveAuthority) {
     const created = await confirmAndCreateProjectFolder({
       alias: host,
       folderPath: remotePath,
