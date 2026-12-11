@@ -78,6 +78,7 @@ if [[ "$DO_CHECK" -eq 1 ]]; then
   fi
 
   echo ""
+  assert_release_scripts_listed "$(release_paths_from_dev)"
   print_release_tree_summary
   extras="$(list_main_extra_paths "$MAIN_CMP" || true)"
   if [[ -n "$extras" ]]; then

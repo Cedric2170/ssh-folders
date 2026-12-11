@@ -51,6 +51,13 @@ for (const rel of FORBIDDEN) {
   }
 }
 
+for (const rel of ALLOWED_SCRIPTS) {
+  if (!fs.existsSync(rel)) {
+    console.error(`Script requis pour package / publish manquant sur main : ${rel}`);
+    failed = true;
+  }
+}
+
 const extraScripts = listExtraScripts();
 if (extraScripts.length > 0) {
   console.error("Scripts non attendus sur main (publish uniquement) :");

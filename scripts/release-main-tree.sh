@@ -2,7 +2,7 @@
 # Arbre « main » = contenu Marketplace (comme le VSIX) + docs utilisateur — pas le dépôt dev.
 set -euo pipefail
 
-# Scripts publish présents sur main (hors VSIX via .vscodeignore scripts/**).
+# Scripts .js requis sur main pour package / publish (hors VSIX via .vscodeignore scripts/**).
 release_scripts_on_main() {
   printf '%s\n' \
     scripts/vsix-readme.js \
@@ -11,16 +11,50 @@ release_scripts_on_main() {
     scripts/verify-main-package.js
 }
 
+is_release_script_on_main() {
+  local path="$1"
+  local allowed
+  while IFS= read -r allowed; do
+    if [[ "$path" == "$allowed" ]]; then
+      return 0
+    fi
+  done < <(release_scripts_on_main)
+  return 1
+}
+
+# Échoue si un script package / publish manque dans la liste prévue pour main.
+assert_release_scripts_listed() {
+  local listed="$1"
+  local script
+  while IFS= read -r script; do
+    if ! printf '%s\n' "$listed" | grep -Fxq "$script"; then
+      echo "Script requis absent de l'arbre main : $script" >&2
+      exit 1
+    fi
+  done < <(release_scripts_on_main)
+}
+
+# Échoue si un script package / publish manque sur le disque du worktree main.
+assert_release_scripts_present() {
+  local script
+  while IFS= read -r script; do
+    if [[ ! -f "$script" ]]; then
+      echo "Script requis absent sur main : $script" >&2
+      exit 1
+    fi
+  done < <(release_scripts_on_main)
+}
+
 # Chemins versionnés sur dev à recopier sur main (hors out/, produit par compile).
 release_paths_from_dev() {
   git ls-tree -r --name-only dev^{tree} | while IFS= read -r path; do
     case "$path" in
       src/*|test/*|.cursor/*|.vscode/*|vsix/*) continue ;;
       scripts/*)
-        case "$path" in
-          scripts/vsix-readme.js|scripts/prepackage-check.js|scripts/vscode-prepublish.js|scripts/verify-main-package.js) ;;
-          *) continue ;;
-        esac
+        if is_release_script_on_main "$path"; then
+          printf '%s\n' "$path"
+        fi
+        continue
         ;;
       AGENTS.md|dev.md|tsconfig.json) continue ;;
       .editorconfig|.gitattributes|.cursorignore) continue ;;
@@ -54,10 +88,21 @@ apply_release_tree_from_dev() {
     git rm -rf -- "$f"
   done < <(git ls-files 2>/dev/null || true)
 
-  release_paths_from_dev | while IFS= read -r path; do
+  local planned
+  planned="$(release_paths_from_dev)"
+  assert_release_scripts_listed "$planned"
+
+  printf '%s\n' "$planned" | while IFS= read -r path; do
     [[ -n "$path" ]] || continue
     git checkout dev -- "$path"
   done
+
+  # Recopie explicite : ces .js doivent rester sur main pour package et publish.
+  local script
+  while IFS= read -r script; do
+    git checkout dev -- "$script"
+  done < <(release_scripts_on_main)
+  assert_release_scripts_present
 
   local out_src="$dev_root/out"
   if [[ ! -d "$out_src" ]] || [[ -z "$(find "$out_src" -maxdepth 1 -name '*.js' -print -quit 2>/dev/null)" ]]; then

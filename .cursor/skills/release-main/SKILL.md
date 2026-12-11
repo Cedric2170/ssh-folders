@@ -15,6 +15,7 @@ description: >-
 Sur **SSH-Folders** : `dev` garde le détail (`src/`, tests, `release-main*.sh`, …) ;
 `main` = **exactement ce qui part dans le VSIX** + MD publics + **4 scripts publish**
 (jamais empaquetés : `.vscodeignore` → `scripts/**`).
+Ces `.js` doivent être présents sur `main` : `scripts/vsix-readme.js`, `scripts/prepackage-check.js`, `scripts/vscode-prepublish.js`, `scripts/verify-main-package.js`. La release échoue s'ils manquent.
 
 **Jamais sur `main`** : `src/`, `test/`, `out/test/`, `scripts/release-main*.sh`, bac à sable dev.
 
@@ -84,7 +85,9 @@ npm run publish:openvsx
 
 Scripts : `release-main.sh` + `release-main-tree.sh` — copie vers `main` via worktree
 `.release-main-worktree/` ; **interdit** `checkout main` / `git clean` dans le clone
-dev (fichiers locaux intouchables). Scripts publish sur `main` (hors VSIX).
+dev (fichiers locaux intouchables). Les scripts `vsix-readme.js`, `prepackage-check.js`,
+`vscode-prepublish.js` et `verify-main-package.js` sont copiés sur `main` (hors VSIX).
+Après release, vérifier qu'ils sont bien présents sur `main`.
 
 ## Workflow agent
 
@@ -111,13 +114,13 @@ Ne garder que :
 1. **Fait depuis le dernier commit `main`** — cases `[x]` des travaux pas encore livrés sur `main`.
 2. **Pas encore fait** — cases `[ ]` ou items ouverts sans case.
 
-**Conserver les titres de section** existants (`# Fonctionnalités`, `# Tri`, `# Color`, etc.). Ne pas aplatir le fichier en une seule liste. Retirer une section seulement si elle devient vide. Retirer les `[x]` déjà inclus dans la dernière release `main` (changelog / What's New de cette version).
+**Conserver tous les titres de section** existants (`# Bug`, `# Modifications`, `# Fonctionnalités`, `# Tri`, `# Color`, etc.). Ne pas aplatir le fichier en une seule liste. Ne jamais supprimer un titre, y compris lorsqu'une section n'a plus d'item. Retirer les `[x]` déjà inclus dans la dernière release `main` (changelog / What's New de cette version).
 
 ### Après un `release:main` réussi
 
 1. Supprimer toutes les cases `[x]` (désormais livrées avec `vX.Y.Z`).
-2. Conserver les items non faits **et leurs titres de section**.
-3. Retirer les sections devenues vides.
+2. Conserver les items non faits.
+3. **Conserver tous les titres de section**, même si la section est vide. Ne pas supprimer les titres.
 
 ## Après release
 
