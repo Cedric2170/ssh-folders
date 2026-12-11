@@ -10,17 +10,50 @@ File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another
 | --- | --- |
 | `defaults` | Global options |
 | `local[]` | Local folders by `VirtualHost` |
-| `folders` | SSH `Host` alias → remote folders |
+| `folders` | Display label (or SSH `Host` alias) → remote folders |
 
-`folders` keys match SSH `Host` aliases (not `HostName`). Case-only differences = same host.
+The `folders` key is the displayed name. `Source` is the SSH alias used to connect. Aliases that differ only by case are the same host.
 
 ## Folder entries
 
-**Remote** : key `folders.<alias>` = folder array **or** object `{ "DefaultHostFolder"?, "items": [ … ] }` to set connect folder for that host (empty = no folder; overrides `defaults.DefaultHostFolder`). Each folder : required `path` (`/...`, no `~`); optional `label`, `favorite`, `color`.
+**Remote**
+
+| Field | Role |
+| --- | --- |
+| key | Name shown in SSH-Folders |
+| `Source` | SSH alias (`Host`), used to connect |
+| `DefaultHostFolder` | Folder opened when clicking the host. Empty = no folder |
+| `items` | Folder list |
+
+To show another name, rename the key and keep the alias in `Source`:
+
+```json
+"HEIG prod": {
+  "Source": "HEIG-Mon-01",
+  "DefaultHostFolder": "/home/USERNAME",
+  "items": [
+    { "path": "/opt/docker/projects", "label": "Projects" }
+  ]
+}
+```
+
+When the displayed name differs from `Source`, the tooltip shows both. Favorites, hiding, colors and scripts use `Source`.
+
+Each folder: required `path` (`/...`, no `~`); optional `label`, `favorite` and `color`.
+
+If `Source` is missing, it is added on load with the current key name.
 
 **Local** (`local[]`) : required `VirtualHost` and `path` (`~/...` or absolute); optional `label`, `favorite`, `color`. Multiple rows may share a `VirtualHost`.
 
 `favorite: true` : top under host and first in A-Z sort (single entry).
+
+## Actions
+
+The **Actions** section in the sidebar offers **Tidy JSON** and **Scan a folder**.
+
+**Tidy JSON** rewrites `ssh-folders.json`: `defaults` keys by category (display, favorites, colors, scripts, warmup); `IconColorFilters`, `HostIconColors`, `HostScripts` and `HostConnectWarmup` keep their order, which decides execution. Hosts (`folders` and `VirtualHost`) and folders are sorted alphabetically.
+
+**Scan a folder**. Local groups are listed first. Choose a local group or an SSH host, then a registered folder. For a local group, **Other path…** opens the folder picker on this machine. The scan adds immediate subfolders that are not already in the JSON. Hidden names are skipped. An `ArchiveParents` folder (`_old`, `old`, …) is added itself; its contents are not scanned. On a remote host, the scan first runs SSH warmup when `ConnectWarmup` (or `HostConnectWarmup`) is enabled, then retries once if the connection fails.
 
 ## `defaults`
 
@@ -44,6 +77,16 @@ File : `~/.ssh/extensions/ssh-folders.json` (`sshFolders.configPath` for another
 | `ConnectWarmupAttempts` | `2` | Probe count (1–5). |
 | `ConnectWarmupDelayMs` | `1500` | Delay (ms) between probes. |
 | `HostConnectWarmup` | `{}` | Per alias or pattern: enable or disable warmup; overrides global. |
+
+`HostConnectWarmup` matches the SSH alias (`Source`). An exact alias ignores case; a pattern accepts `*` and `?`. The first matching entry wins.
+
+```json
+"ConnectWarmup": true,
+"HostConnectWarmup": {
+  "HEIG-Docker-10": false,
+  "lab-*": false
+}
+```
 
 `HiddenHosts` removes the host ; `FavoriteHosts` only affects order.
 

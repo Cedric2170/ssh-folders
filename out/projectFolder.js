@@ -34,6 +34,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.shellSingleQuote = shellSingleQuote;
+exports.sshCapture = sshCapture;
 exports.sshConnectProbe = sshConnectProbe;
 exports.remoteDirExists = remoteDirExists;
 exports.createRemoteLeafDirectory = createRemoteLeafDirectory;
@@ -46,10 +47,48 @@ const path = __importStar(require("path"));
 const util_1 = require("util");
 const vscode = __importStar(require("vscode"));
 const foldersConfig_1 = require("./foldersConfig");
+const hostReachability_1 = require("./hostReachability");
 const execFileAsync = (0, util_1.promisify)(child_process_1.execFile);
 /** Échappe une chaîne pour un argument shell simple-quoted. */
 function shellSingleQuote(value) {
     return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+/** Exécute une commande SSH et renvoie la sortie standard. */
+async function sshCapture(alias, remoteCommand) {
+    try {
+        const { stdout, stderr } = await execFileAsync("ssh", [
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ConnectTimeout=15",
+            "-o",
+            "ControlMaster=no",
+            "-o",
+            "ControlPath=none",
+            alias,
+            remoteCommand,
+        ], { encoding: "utf8", timeout: 30_000, maxBuffer: 4 * 1024 * 1024 });
+        return {
+            code: 0,
+            stdout: typeof stdout === "string" ? stdout : "",
+            stderr: typeof stderr === "string" ? stderr : "",
+        };
+    }
+    catch (error) {
+        const err = error;
+        if (err.code === "ENOENT") {
+            throw new Error(vscode.l10n.t("SSH client not found. Install OpenSSH to create remote folders."));
+        }
+        const stderr = typeof err.stderr === "string" ? err.stderr.trim() : "";
+        const stdout = typeof err.stdout === "string" ? err.stdout : "";
+        if (typeof err.status === "number") {
+            return { code: err.status, stdout, stderr };
+        }
+        if (typeof err.code === "number") {
+            return { code: err.code, stdout, stderr };
+        }
+        throw error;
+    }
 }
 /** Sonde SSH légère (poste local) ; ne participe pas au multiplex Remote-SSH. */
 async function sshConnectProbe(alias, remoteCommand) {
@@ -148,6 +187,16 @@ async function createLocalLeafDirectory(localPath) {
  */
 async function confirmAndCreateProjectFolder(options) {
     const { alias, folderPath, local } = options;
+    if (!local) {
+        if (!(await (0, hostReachability_1.ensureHostReachableByPing)(alias))) {
+            return false;
+        }
+        const probe = await sshConnectProbe(alias, "true");
+        if (probe.code !== 0) {
+            void vscode.window.showErrorMessage(vscode.l10n.t("Cannot reach host {0} via SSH.{1}", alias, probe.stderr ? ` ${probe.stderr}` : ""));
+            return false;
+        }
+    }
     const exists = local
         ? await localDirExists(folderPath)
         : await remoteDirExists(alias, folderPath);

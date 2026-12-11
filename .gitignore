@@ -38,6 +38,9 @@ node_modules/
 .DS_Store
 Thumbs.db
 
+# Worktree release (scripts/release-main.sh — ne pas committer)
+.release-main-worktree/
+
 # Build / journaux
 out/
 dist/

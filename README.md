@@ -9,14 +9,13 @@ Liste les hôtes SSH et des dossiers distants favoris. Remote-SSH ouvre la conne
 Dernière version uniquement. Historique complet : onglet **Changelog** du Marketplace (`CHANGELOG.md`).
 
 <!-- latest-changelog:start -->
-### 0.3.2
+### 0.4.0
 
-- Clic hôte (fenêtre actuelle / nouvelle) : ouverture du chemin `defaults.DefaultHostFolder`, surcharge par `folders.<alias>.DefaultHostFolder`.
-- Warmup SSH optionnel avant Remote-SSH (`ConnectWarmup`, `HostConnectWarmup`, tentatives et délai).
-- Scripts locaux à l’ouverture et à la fermeture d’une session Remote-SSH (`defaults.HostScripts`).
-- Favoris hôtes : teinte `FavoriteHostIconColor` ; `RepeatFavoriteHostsInList` pour afficher ou non les favoris aussi dans la liste triée.
-- Schéma JSON : infobulles bilingues (FR puis EN) sur `ssh-folders.json`.
-- Docs : `docs/hostScripts.{fr,en}.md`.
+- Segment **Actions** dans la barre latérale : scanner un dossier local ou SSH et ajouter ses sous-dossiers immédiats ; mettre au propre `ssh-folders.json`.
+- Scripts locaux (`defaults.HostScripts`) à l’ouverture et à la fermeture d’une session Remote-SSH.
+- Nom d’hôte affiché distinct de l’alias SSH, via `Source`.
+- Le scan distant lance le warmup SSH s’il est actif pour cet hôte, puis réessaie une fois si la connexion échoue.
+- Filtres de couleur : un dossier peut être ciblé par son libellé.
 <!-- latest-changelog:end -->
 
 ## Français
@@ -35,11 +34,18 @@ Icônes : **server** = hôte SSH · **device-desktop** = VirtualHost local · **
 
 ![Vue derniers accès](media/readme/vue-derniers-acces.png)
 
+Le segment **Actions**, dans la barre latérale, lance des opérations sur `ssh-folders.json`.
+
+![Segment Actions : scanner un dossier et mettre au propre le JSON](media/readme/Actions.png)
+
+**Scanner un dossier** ajoute les sous-dossiers immédiats d’un dossier local ou SSH. **Mettre au propre le JSON** réordonne les options, les hôtes et les dossiers.
+
 ### Fonctionnalités
 
 - Hôtes depuis `~/.ssh/config` (ou `remote.SSH.configFile`).
 - Favoris distants → Remote-SSH ; locaux → ouverture `file://` sous un `VirtualHost`.
 - Trois vues : par hôte, A-Z, derniers accès.
+- Segment **Actions** : scanner un dossier et ajouter ses sous-dossiers immédiats ; mettre au propre le JSON.
 - Ajouter / renommer / supprimer depuis l'arbre ; ouvrir dans la fenêtre courante ou une nouvelle.
 
 ### Installation
@@ -87,7 +93,7 @@ Exemple complet (toutes les options courantes) : [examples/ssh-folders.example.j
 
 | Champ | Rôle |
 | --- | --- |
-| `folders.<Host>` | Favoris distants. Clé = alias `Host` du SSH config (pas le `HostName`). Chemin POSIX absolu (`/...`). |
+| `folders.<libellé>` | Favoris distants. Clé = libellé SSH-Folders ; `Source` = alias `Host` SSH (pas le `HostName`). Détail : [docs/configuration.fr.md](docs/configuration.fr.md). |
 | `local[].VirtualHost` | Nom du groupe local affiché comme un serveur. |
 | `local[].path` | Chemin local absolu ou `~/...` (dossiers seulement). |
 | `local[].label` / `folders[].label` | Libellé affiché (sinon nom du dossier). |
@@ -139,11 +145,18 @@ Icons: **server** = SSH host · **device-desktop** = local VirtualHost · **symb
 
 ![Recent connections view](media/readme/vue-derniers-acces.png)
 
+The **Actions** section in the sidebar runs operations on `ssh-folders.json`.
+
+![Actions section: scan a folder and tidy the JSON](media/readme/Actions.png)
+
+**Scan a folder** adds the immediate subfolders of a local or SSH folder. **Tidy JSON** reorders options, hosts and folders.
+
 ### Features
 
 - Hosts from `~/.ssh/config` (or `remote.SSH.configFile`).
 - Remote favorites → Remote-SSH; local folders → `file://` under a `VirtualHost`.
 - Three views: by host, A-Z, recent.
+- **Actions** section: scan a folder and add its immediate subfolders; tidy the JSON.
 - Add / rename / remove from the tree; open in the current window or a new one.
 
 ### Installation
@@ -191,7 +204,7 @@ Full sample (common options): [examples/ssh-folders.example.json](examples/ssh-f
 
 | Field | Role |
 | --- | --- |
-| `folders.<Host>` | Remote favorites. Key = SSH config `Host` alias (not `HostName`). Absolute POSIX path (`/...`). |
+| `folders.<label>` | Remote favorites. Key = SSH-Folders label; `Source` = SSH `Host` alias (not `HostName`). See [docs/configuration.en.md](docs/configuration.en.md). |
 | `local[].VirtualHost` | Local group name shown like a server. |
 | `local[].path` | Absolute local path or `~/...` (folders only). |
 | `local[].label` / `folders[].label` | Display label (otherwise folder name). |

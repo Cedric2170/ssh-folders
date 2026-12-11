@@ -55,6 +55,7 @@ exports.isCachedSshSource = isCachedSshSource;
 exports.reloadHostAliases = reloadHostAliases;
 exports.listHostAliases = listHostAliases;
 exports.canonicalHostAlias = canonicalHostAlias;
+exports.sshHostNameForHost = sshHostNameForHost;
 exports.sshUserForHost = sshUserForHost;
 const fs = __importStar(require("fs/promises"));
 const os = __importStar(require("os"));
@@ -499,19 +500,31 @@ async function canonicalHostAlias(name) {
     const aliases = await listHostAliases();
     return aliases.find((alias) => sameHost(alias, name)) ?? name;
 }
-/** Utilisateur SSH pour l'alias (directive `User`, sinon login local). */
-async function sshUserForHost(alias) {
+async function computeHostSection(alias) {
     const host = await canonicalHostAlias(alias);
     const configPath = getSshConfigPath();
     const seen = new Set();
     const includePatterns = [];
     const content = await readWithIncludes(configPath, seen, includePatterns);
-    if (content.trim()) {
-        const parsed = ssh_config_1.default.parse(content);
-        const resolved = parsed.compute(host);
-        if (typeof resolved.User === "string" && resolved.User.trim()) {
-            return resolved.User.trim();
-        }
+    if (!content.trim()) {
+        return undefined;
+    }
+    const parsed = ssh_config_1.default.parse(content);
+    return parsed.compute(host);
+}
+/** HostName résolu pour l'alias (directive `HostName`, sinon l'alias). */
+async function sshHostNameForHost(alias) {
+    const resolved = await computeHostSection(alias);
+    if (typeof resolved?.HostName === "string" && resolved.HostName.trim()) {
+        return resolved.HostName.trim();
+    }
+    return canonicalHostAlias(alias);
+}
+/** Utilisateur SSH pour l'alias (directive `User`, sinon login local). */
+async function sshUserForHost(alias) {
+    const resolved = await computeHostSection(alias);
+    if (typeof resolved?.User === "string" && resolved.User.trim()) {
+        return resolved.User.trim();
     }
     return os.userInfo().username;
 }

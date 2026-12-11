@@ -2,7 +2,7 @@
   "name": "ssh-folders",
   "displayName": "%sshFolders.displayName%",
   "description": "%sshFolders.description%",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "publisher": "cedric217",
   "author": "Cédric",
   "license": "SEE LICENSE IN LICENSE",
@@ -50,6 +50,10 @@
           "id": "sshFolders",
           "name": "%sshFolders.view.name%",
           "icon": "media/ssh-folders.svg"
+        },
+        {
+          "id": "sshFoldersActions",
+          "name": "%sshFolders.view.actions%"
         }
       ]
     },
@@ -98,6 +102,18 @@
         "command": "sshFolders.addFolder",
         "title": "%sshFolders.command.addFolder%",
         "icon": "$(add)"
+      },
+      {
+        "command": "sshFolders.scanFolder",
+        "title": "%sshFolders.command.scanFolder%",
+        "category": "%sshFolders.command.category%",
+        "icon": "$(search)"
+      },
+      {
+        "command": "sshFolders.tidyJson",
+        "title": "%sshFolders.command.tidyJson%",
+        "category": "%sshFolders.command.category%",
+        "icon": "$(list-ordered)"
       },
       {
         "command": "sshFolders.renameFolder",

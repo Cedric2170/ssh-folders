@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Segment **Actions** dans la barre latérale : scanner un dossier local ou SSH et ajouter ses sous-dossiers immédiats ; mettre au propre `ssh-folders.json`.
+- Scripts locaux (`defaults.HostScripts`) à l’ouverture et à la fermeture d’une session Remote-SSH.
+- Nom d’hôte affiché distinct de l’alias SSH, via `Source`.
+- Le scan distant lance le warmup SSH s’il est actif pour cet hôte, puis réessaie une fois si la connexion échoue.
+- Filtres de couleur : un dossier peut être ciblé par son libellé.
+
 ## 0.3.2
 
 - Clic hôte (fenêtre actuelle / nouvelle) : ouverture du chemin `defaults.DefaultHostFolder`, surcharge par `folders.<alias>.DefaultHostFolder`.

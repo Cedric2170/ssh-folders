@@ -293,10 +293,15 @@
                 "minLength": 1,
                 "description": "Motif sur l'alias (hôte ou parent du dossier). Jokers * et ?.\n\nPattern on alias (host or folder parent). Wildcards `*` and `?`."
               },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Motif sur le champ `label` de l'entrée dossier (`scope` `folder` uniquement). Jokers * et ?. Si `path` est absent, tout chemin est accepté.\n\nPattern on the folder entry `label` field (`scope` `folder` only). Wildcards `*` and `?`. When `path` is omitted, any path matches."
+              },
               "path": {
                 "type": "string",
                 "minLength": 1,
-                "description": "Motif sur le chemin (dossiers, scope folder). Jokers * et ?.\n\nPath pattern (folders, `scope` `folder`). Wildcards `*` and `?`."
+                "description": "Motif sur le chemin POSIX complet (dossiers, scope folder). Jokers * et ?. Optionnel si `label`, `favorite` ou `archive` suffit.\n\nFull POSIX path pattern (folders, `scope` `folder`). Wildcards `*` and `?`. Optional when `label`, `favorite`, or `archive` is enough."
               },
               "favorite": {
                 "type": "boolean",
@@ -314,7 +319,7 @@
     },
     "folders": {
       "type": "object",
-      "description": "Clé = alias Host SSH. Valeur = liste de dossiers (`[...]`) ou bloc réglages + `items` (ex. `DefaultHostFolder` pour la connexion au clic hôte).\n\nKey = SSH `Host` alias. Value = folder list (`[...]`) or settings block + `items` (e.g. `DefaultHostFolder` on host connect).",
+      "description": "Clé = libellé affiché dans SSH-Folders. `Source` = alias SSH / Remote Explorer. Sans `Source`, la clé reste l'alias SSH. Valeur = liste de dossiers (`[...]`) ou bloc réglages + `items`.\n\nKey = display label in SSH-Folders. `Source` = SSH / Remote Explorer alias. Without `Source`, the key remains the SSH alias. Value = folder list (`[...]`) or settings block + `items`.",
       "additionalProperties": {
         "oneOf": [
           {
@@ -330,6 +335,11 @@
               "items"
             ],
             "properties": {
+              "Source": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Alias Host SSH / Remote Explorer utilisé pour la connexion. La clé JSON est le libellé affiché dans SSH-Folders. Au chargement, `Source` manquant est complété avec la clé actuelle.\n\nSSH `Host` / Remote Explorer alias used to connect. The JSON key is the label shown in SSH-Folders. On load, a missing `Source` is filled with the current key."
+              },
               "DefaultHostFolder": {
                 "description": "Dossier ouvert à la connexion directe sur cet alias ; chaîne vide = sans dossier (désactive le global). Jeton `USERNAME` = directive `User` SSH ou login local. Prime sur `defaults.DefaultHostFolder`.\n\nFolder opened on direct connect to this alias; empty string = no folder (overrides global). `USERNAME` token = SSH `User` or local login. Overrides `defaults.DefaultHostFolder`.",
                 "anyOf": [

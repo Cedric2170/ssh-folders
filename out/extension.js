@@ -42,12 +42,15 @@ const foldersConfig_1 = require("./foldersConfig");
 const folderDisplay_1 = require("./folderDisplay");
 const sshConfig_1 = require("./sshConfig");
 const treeProvider_1 = require("./treeProvider");
+const actionsProvider_1 = require("./actionsProvider");
+const folderScan_1 = require("./folderScan");
+const projectFolder_1 = require("./projectFolder");
+const hostReachability_1 = require("./hostReachability");
 const hostScripts_1 = require("./hostScripts");
 const openWindows_1 = require("./openWindows");
 const recentAccess_1 = require("./recentAccess");
 const devMode_1 = require("./devMode");
 const connectWarmup_1 = require("./connectWarmup");
-const projectFolder_1 = require("./projectFolder");
 /** Dossier local ouvert dans la fenêtre courante, en chemin `~/...` si possible. */
 function currentOpenLocalFolderPath() {
     const folder = (vscode.workspace.workspaceFolders ?? []).find((item) => item.uri.scheme === "file");
@@ -146,8 +149,9 @@ async function openRemoteHost(alias, newWindow) {
             skipFolderCreate: true,
         });
     }
-    if (!isRemoteHostLiveInWindow(host)) {
-        await (0, connectWarmup_1.runConnectWarmupIfNeeded)(host, data);
+    if (!isRemoteHostLiveInWindow(host) &&
+        !(await (0, connectWarmup_1.runConnectWarmupIfNeeded)(host, data))) {
+        return undefined;
     }
     await (0, recentAccess_1.recordAccess)({ kind: "host", alias: host });
     return vscode.commands.executeCommand("vscode.newWindow", {
@@ -158,6 +162,10 @@ async function openRemoteHost(alias, newWindow) {
 async function openRemoteFolder(alias, remotePath, newWindow, options) {
     const host = await (0, sshConfig_1.canonicalHostAlias)(alias);
     const data = await (0, foldersConfig_1.readFoldersFile)();
+    if (!newWindow && !isRemoteHostLiveInWindow(host)) {
+        void vscode.window.showWarningMessage(vscode.l10n.t('Host "{0}" is not connected in this window. Connect with Remote-SSH first, or use Open in new window.', host));
+        return undefined;
+    }
     const liveAuthority = vscode.workspace.workspaceFolders?.find((folder) => {
         if (folder.uri.scheme !== "vscode-remote") {
             return false;
@@ -165,10 +173,10 @@ async function openRemoteFolder(alias, remotePath, newWindow, options) {
         const remoteHost = (0, sshConfig_1.hostFromRemoteAuthority)(folder.uri.authority);
         return remoteHost ? (0, sshConfig_1.sameHost)(remoteHost, host) : false;
     })?.uri.authority;
-    if (!liveAuthority) {
-        await (0, connectWarmup_1.runConnectWarmupIfNeeded)(host, data);
+    if (!liveAuthority && !(await (0, connectWarmup_1.runConnectWarmupIfNeeded)(host, data))) {
+        return undefined;
     }
-    if (!options?.skipFolderCreate) {
+    if (!options?.skipFolderCreate && liveAuthority) {
         const created = await (0, projectFolder_1.confirmAndCreateProjectFolder)({
             alias: host,
             folderPath: remotePath,
@@ -366,14 +374,25 @@ async function pickHost(preferred) {
             : vscode.l10n.t("All hosts are hidden (defaults.HiddenHosts)."));
         return undefined;
     }
-    const items = [
-        ...sshAliases.map((label) => ({
+    const sshItems = sshAliases.map((alias) => {
+        const label = (0, foldersConfig_1.hostDisplayLabel)(data, alias);
+        return {
             label,
-            description: "SSH",
+            alias,
+            description: label === alias || label.toLowerCase() === alias.toLowerCase()
+                ? "SSH"
+                : alias,
             local: false,
-        })),
+        };
+    });
+    if ((0, foldersConfig_1.sortAlphabetical)(data)) {
+        sshItems.sort((a, b) => a.label.localeCompare(b.label, "fr", { sensitivity: "base", numeric: true }));
+    }
+    const items = [
+        ...sshItems,
         ...localAliases.map((label) => ({
             label,
+            alias: label,
             description: "Local",
             local: true,
         })),
@@ -386,8 +405,11 @@ async function pickHost(preferred) {
     picker.items = items;
     picker.ignoreFocusOut = true;
     const match = prefillAlias
-        ? picker.items.find((item) => (0, sshConfig_1.sameHost)(item.label, prefillAlias) && item.local === prefillLocal) ??
-            picker.items.find((item) => (0, sshConfig_1.sameHost)(item.label, prefillAlias))
+        ? picker.items.find((item) => ((0, sshConfig_1.sameHost)(item.alias, prefillAlias) ||
+            (0, sshConfig_1.sameHost)(item.label, prefillAlias)) &&
+            item.local === prefillLocal) ??
+            picker.items.find((item) => (0, sshConfig_1.sameHost)(item.alias, prefillAlias) ||
+                (0, sshConfig_1.sameHost)(item.label, prefillAlias))
         : undefined;
     if (match) {
         picker.activeItems = [match];
@@ -405,17 +427,20 @@ async function pickHost(preferred) {
         picker.onDidAccept(() => {
             const selected = picker.selectedItems[0] ?? picker.activeItems[0];
             const typed = picker.value.trim();
-            if (selected && (!typed || (0, sshConfig_1.sameHost)(selected.label, typed))) {
-                finish({ alias: selected.label, local: selected.local });
+            if (selected &&
+                (!typed ||
+                    (0, sshConfig_1.sameHost)(selected.label, typed) ||
+                    (0, sshConfig_1.sameHost)(selected.alias, typed))) {
+                finish({ alias: selected.alias, local: selected.local });
                 return;
             }
             if (!typed) {
                 finish(undefined);
                 return;
             }
-            const typedMatch = items.find((item) => (0, sshConfig_1.sameHost)(item.label, typed));
+            const typedMatch = items.find((item) => (0, sshConfig_1.sameHost)(item.label, typed) || (0, sshConfig_1.sameHost)(item.alias, typed));
             if (typedMatch) {
-                finish({ alias: typedMatch.label, local: typedMatch.local });
+                finish({ alias: typedMatch.alias, local: typedMatch.local });
                 return;
             }
             // Nouveau nom : groupe local (VirtualHost), pas un Host SSH inventé.
@@ -514,6 +539,9 @@ async function activateOnce(context) {
         treeDataProvider: treeProvider,
         showCollapseAll: true,
     });
+    const actionsView = vscode.window.createTreeView("sshFoldersActions", {
+        treeDataProvider: new actionsProvider_1.ActionsTreeProvider(),
+    });
     treeView.title = (0, treeProvider_1.viewTitle)(initialMode);
     (0, recentAccess_1.initRecentAccess)(context.globalState, () => treeProvider.refresh(), (0, devMode_1.isDevMode)());
     const applyViewMode = (mode) => {
@@ -609,6 +637,198 @@ async function activateOnce(context) {
             .update("view", mode, vscode.ConfigurationTarget.Global);
         applyViewMode(mode);
     }
+    async function pickScanRoot(alias, local) {
+        const data = await (0, foldersConfig_1.readFoldersFile)();
+        const entries = local
+            ? (0, foldersConfig_1.localFoldersForHost)(data, alias)
+            : (0, foldersConfig_1.foldersForHost)(data, alias);
+        const items = entries.map((entry) => ({
+            label: (0, foldersConfig_1.folderLabel)(entry),
+            description: entry.path,
+            folderPath: entry.path,
+        }));
+        items.push({
+            label: vscode.l10n.t("Other path…"),
+            other: true,
+        });
+        const picked = await vscode.window.showQuickPick(items, {
+            title: vscode.l10n.t("Folder to scan — {0}", (0, foldersConfig_1.hostDisplayLabel)(data, alias, local)),
+            placeHolder: vscode.l10n.t("Choose a registered folder, or another path"),
+        });
+        if (!picked) {
+            return undefined;
+        }
+        if (!picked.other && picked.folderPath) {
+            return picked.folderPath;
+        }
+        if (local) {
+            const chosen = await vscode.window.showOpenDialog({
+                canSelectFiles: false,
+                canSelectFolders: true,
+                canSelectMany: false,
+                defaultUri: vscode.Uri.file((0, foldersConfig_1.expandLocalPath)("~/Documents")),
+                openLabel: vscode.l10n.t("Scan this folder"),
+                title: vscode.l10n.t("Folder to scan — {0}", (0, foldersConfig_1.hostDisplayLabel)(data, alias, true)),
+            });
+            if (!chosen?.[0]) {
+                return undefined;
+            }
+            return (0, foldersConfig_1.toTildePath)(chosen[0].fsPath);
+        }
+        const fallback = (0, foldersConfig_1.defaultFolderPath)(data) || "/";
+        const typed = await vscode.window.showInputBox({
+            title: vscode.l10n.t("Folder to scan — {0}", (0, foldersConfig_1.hostDisplayLabel)(data, alias, local)),
+            prompt: local
+                ? vscode.l10n.t("Local path to scan (absolute or ~/...)")
+                : vscode.l10n.t("Absolute POSIX path to scan"),
+            value: fallback,
+            validateInput: (value) => {
+                try {
+                    if (local) {
+                        (0, foldersConfig_1.assertLocalPath)(value);
+                    }
+                    else {
+                        (0, foldersConfig_1.assertRemotePath)(value);
+                    }
+                    return undefined;
+                }
+                catch (error) {
+                    return error.message;
+                }
+            },
+        });
+        if (!typed) {
+            return undefined;
+        }
+        return local ? (0, foldersConfig_1.assertLocalPath)(typed) : (0, foldersConfig_1.assertRemotePath)(typed);
+    }
+    async function pickScanHost() {
+        const listed = await (0, sshConfig_1.listHostAliases)();
+        const data = await (0, foldersConfig_1.readFoldersFile)().catch(() => undefined);
+        const visibleSsh = (0, foldersConfig_1.visibleHostAliases)(listed, data);
+        const visibleLocal = (0, foldersConfig_1.visibleHostAliases)((0, foldersConfig_1.localVirtualHosts)(data), data);
+        const sshAliases = (0, foldersConfig_1.sortAlphabetical)(data)
+            ? (0, folderDisplay_1.sortHostAliases)(visibleSsh)
+            : visibleSsh;
+        const localAliases = (0, foldersConfig_1.sortAlphabetical)(data)
+            ? (0, folderDisplay_1.sortHostAliases)(visibleLocal)
+            : visibleLocal;
+        const items = [
+            ...localAliases.map((label) => ({
+                label,
+                alias: label,
+                description: vscode.l10n.t("Local"),
+                local: true,
+            })),
+            ...sshAliases.map((alias) => {
+                const label = (0, foldersConfig_1.hostDisplayLabel)(data, alias);
+                return {
+                    label,
+                    alias,
+                    description: label === alias || label.toLowerCase() === alias.toLowerCase()
+                        ? "SSH"
+                        : alias,
+                    local: false,
+                };
+            }),
+        ];
+        if (items.length === 0) {
+            void vscode.window.showWarningMessage(vscode.l10n.t("No SSH host or local group. Add a VirtualHost in local[] or an SSH Host."));
+            return undefined;
+        }
+        const picked = await vscode.window.showQuickPick(items, {
+            title: vscode.l10n.t("Scan a folder"),
+            placeHolder: vscode.l10n.t("Local group or SSH host whose folder should be scanned"),
+            matchOnDescription: true,
+        });
+        if (!picked) {
+            return undefined;
+        }
+        return { alias: picked.alias, local: picked.local };
+    }
+    async function scanFolder() {
+        const picked = await pickScanHost();
+        if (!picked) {
+            return;
+        }
+        const { alias, local } = picked;
+        const root = await pickScanRoot(alias, local);
+        if (!root) {
+            return;
+        }
+        try {
+            let names = [];
+            if (local) {
+                if (!(await (0, projectFolder_1.localDirExists)(root))) {
+                    throw new Error(vscode.l10n.t("Local folder not found: {0}", root));
+                }
+                names = (0, folderScan_1.scanChildNames)(await (0, foldersConfig_1.listLocalSubdirectories)(root));
+            }
+            else {
+                const scanData = await (0, foldersConfig_1.readFoldersFile)();
+                if ((0, foldersConfig_1.connectWarmupEnabled)(scanData, alias)) {
+                    if (!(await (0, connectWarmup_1.runConnectWarmupIfNeeded)(alias, scanData))) {
+                        return;
+                    }
+                }
+                else if (!(await (0, hostReachability_1.ensureHostReachableByPing)(alias))) {
+                    return;
+                }
+                const command = (0, folderScan_1.remoteListCommand)(root, projectFolder_1.shellSingleQuote);
+                let listed = await (0, projectFolder_1.sshCapture)(alias, command);
+                if (listed.code !== 0) {
+                    const { delayMs } = (0, foldersConfig_1.connectWarmupOptions)(scanData);
+                    await new Promise((resolve) => setTimeout(resolve, delayMs));
+                    listed = await (0, projectFolder_1.sshCapture)(alias, command);
+                }
+                if (listed.code !== 0) {
+                    throw new Error(vscode.l10n.t("Could not scan folder {0} on {1}.{2}", root, alias, listed.stderr ? ` ${listed.stderr}` : ""));
+                }
+                names = (0, folderScan_1.namesFromFindOutput)(root, listed.stdout);
+            }
+            const data = await (0, foldersConfig_1.readFoldersFile)();
+            const existing = local
+                ? (0, foldersConfig_1.localFoldersForHost)(data, alias).map((entry) => entry.path)
+                : (0, foldersConfig_1.foldersForHost)(data, alias).map((entry) => entry.path);
+            const missing = names
+                .map((name) => ({
+                name,
+                path: local ? (0, folderScan_1.localChildPath)(root, name) : (0, folderScan_1.remoteChildPath)(root, name),
+            }))
+                .filter((item) => !existing.some((known) => (0, folderScan_1.sameScanPath)(known, item.path, local)));
+            if (missing.length === 0) {
+                void vscode.window.showInformationMessage(vscode.l10n.t("No new folder to add from {0}.", root));
+                return;
+            }
+            const addLabel = vscode.l10n.t("Add");
+            const preview = missing
+                .slice(0, 12)
+                .map((item) => item.name)
+                .join(", ");
+            const extra = missing.length > 12
+                ? vscode.l10n.t(" and {0} more", String(missing.length - 12))
+                : "";
+            const choice = await vscode.window.showInformationMessage(vscode.l10n.t("Add {0} folder(s) from {1}? {2}{3}", String(missing.length), root, preview, extra), { modal: true }, addLabel);
+            if (choice !== addLabel) {
+                return;
+            }
+            const added = local
+                ? await (0, foldersConfig_1.addLocalFolderEntries)(alias, missing.map((item) => ({
+                    VirtualHost: alias,
+                    path: item.path,
+                    label: item.name,
+                })))
+                : await (0, foldersConfig_1.addFolderEntries)(alias, missing.map((item) => ({
+                    path: item.path,
+                    label: item.name,
+                })));
+            refresh();
+            void vscode.window.showInformationMessage(vscode.l10n.t("Added {0} folder(s) from {1}.", String(added), root));
+        }
+        catch (error) {
+            void vscode.window.showErrorMessage(error.message);
+        }
+    }
     async function addFolder(item) {
         const fromTree = item instanceof treeProvider_1.HostItem
             ? { alias: item.alias, local: item.local }
@@ -661,7 +881,7 @@ async function activateOnce(context) {
         const knownPaths = (0, foldersConfig_1.foldersForHost)(data, alias).map((entry) => entry.path);
         const prefillPath = (0, sshConfig_1.suggestedRemoteAddPath)(defaultFolder, openPath, knownPaths);
         const remotePath = await vscode.window.showInputBox({
-            title: vscode.l10n.t("Add a folder — {0}", alias),
+            title: vscode.l10n.t("Add a folder — {0}", (0, foldersConfig_1.hostDisplayLabel)(data, alias)),
             prompt: vscode.l10n.t("Absolute POSIX path on the remote host (freely editable)"),
             placeHolder: prefillPath || defaultFolder || "/home/utilisateur/projet",
             value: prefillPath,
@@ -691,7 +911,7 @@ async function activateOnce(context) {
         }
         const suggestedLabel = (0, foldersConfig_1.labelFromDefaultFolder)(folderPath, defaultFolder);
         const label = await vscode.window.showInputBox({
-            title: vscode.l10n.t("Label — {0}", alias),
+            title: vscode.l10n.t("Label — {0}", (0, foldersConfig_1.hostDisplayLabel)(data, alias)),
             prompt: vscode.l10n.t("Display label (optional)"),
             placeHolder: "projet-api",
             value: suggestedLabel,
@@ -787,7 +1007,16 @@ async function activateOnce(context) {
             (0, sshConfig_1.reloadHostAliases)(),
             (0, foldersConfig_1.readFoldersFile)().catch(() => undefined),
         ]).then(() => refresh());
-    }), vscode.commands.registerCommand("sshFolders.showByHost", () => setViewMode("byHost")), vscode.commands.registerCommand("sshFolders.showByFolder", () => setViewMode("byFolder")), vscode.commands.registerCommand("sshFolders.showByRecent", () => setViewMode("recent")), vscode.commands.registerCommand("sshFolders.addFolder", addFolder), vscode.commands.registerCommand("sshFolders.renameFolder", renameFolder), vscode.commands.registerCommand("sshFolders.removeFolder", removeFolder), vscode.commands.registerCommand("sshFolders.toggleFavorite", async (item) => {
+    }), vscode.commands.registerCommand("sshFolders.showByHost", () => setViewMode("byHost")), vscode.commands.registerCommand("sshFolders.showByFolder", () => setViewMode("byFolder")), vscode.commands.registerCommand("sshFolders.showByRecent", () => setViewMode("recent")), vscode.commands.registerCommand("sshFolders.addFolder", addFolder), vscode.commands.registerCommand("sshFolders.scanFolder", () => scanFolder()), vscode.commands.registerCommand("sshFolders.tidyJson", async () => {
+        try {
+            await (0, foldersConfig_1.tidyFoldersFile)();
+            refresh();
+            void vscode.window.showInformationMessage(vscode.l10n.t("ssh-folders.json has been tidied."));
+        }
+        catch (error) {
+            void vscode.window.showErrorMessage(error.message);
+        }
+    }), actionsView, vscode.commands.registerCommand("sshFolders.renameFolder", renameFolder), vscode.commands.registerCommand("sshFolders.removeFolder", removeFolder), vscode.commands.registerCommand("sshFolders.toggleFavorite", async (item) => {
         try {
             if (item instanceof treeProvider_1.HostItem) {
                 const next = await (0, foldersConfig_1.toggleHostFavorite)(item.alias);

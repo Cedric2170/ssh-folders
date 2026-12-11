@@ -120,7 +120,8 @@ class HostItem extends vscode.TreeItem {
     local;
     favorite;
     constructor(alias, options = {}) {
-        super(alias, vscode.TreeItemCollapsibleState.Collapsed);
+        const display = (0, foldersConfig_1.hostDisplayLabel)((0, foldersConfig_1.cachedFoldersFile)(), alias, options.local === true);
+        super(display, vscode.TreeItemCollapsibleState.Collapsed);
         this.alias = alias;
         this.local = options.local === true;
         this.favorite =
@@ -149,7 +150,9 @@ class HostItem extends vscode.TreeItem {
         this.iconPath = treeItemIcon(baseIcon, { active, archive: false, palette });
         this.tooltip =
             options.tooltip ??
-                (this.local ? vscode.l10n.t("{0} (local)", alias) : alias);
+                (this.local
+                    ? vscode.l10n.t("{0} (local)", alias)
+                    : (0, foldersConfig_1.hostDisplayTooltip)(display, alias));
         if (this.favorite) {
             this.tooltip = `${this.tooltip}\n${vscode.l10n.t("Favorite")}`;
         }
@@ -163,8 +166,8 @@ class HostItem extends vscode.TreeItem {
                 : vscode.l10n.t("active connection");
             this.accessibilityInformation = {
                 label: options.description
-                    ? vscode.l10n.t("{0}, {1}, {2}", alias, options.description, activeLabel)
-                    : vscode.l10n.t("{0}, {1}", alias, activeLabel),
+                    ? vscode.l10n.t("{0}, {1}, {2}", display, options.description, activeLabel)
+                    : vscode.l10n.t("{0}, {1}", display, activeLabel),
             };
         }
         if (options.description) {
@@ -254,15 +257,18 @@ class FolderItem extends vscode.TreeItem {
         else if (options.flat) {
             this.description = this.local
                 ? vscode.l10n.t("{0} · local", alias)
-                : alias;
+                : (0, foldersConfig_1.hostDisplayLabel)((0, foldersConfig_1.cachedFoldersFile)(), alias);
         }
         else {
             this.description = entry.path;
         }
+        const hostShown = this.local
+            ? alias
+            : (0, foldersConfig_1.hostDisplayLabel)((0, foldersConfig_1.cachedFoldersFile)(), alias);
         this.tooltip =
             options.tooltip ??
                 (options.flat
-                    ? `${this.label} — ${alias}:${entry.path}`
+                    ? `${this.label} — ${hostShown}:${entry.path}`
                     : `${alias}:${entry.path}`);
         if (this.favorite) {
             this.tooltip = `${this.tooltip}\n${vscode.l10n.t("Favorite")}`;
@@ -485,7 +491,7 @@ function listRecentItems() {
                 description: relative,
                 tooltip: recentTooltip(access, local
                     ? vscode.l10n.t("{0} (local)", access.alias)
-                    : access.alias),
+                    : (0, foldersConfig_1.hostDisplayTooltip)((0, foldersConfig_1.hostDisplayLabel)(data, access.alias), access.alias)),
                 recent: true,
                 local,
             }));
@@ -506,8 +512,8 @@ function listRecentItems() {
             title: (0, folderDisplay_1.displayFolderName)(entry),
             description: local
                 ? vscode.l10n.t("{0} · local · {1}", access.alias, relative)
-                : `${access.alias} · ${relative}`,
-            tooltip: recentTooltip(access, `${access.alias}:${access.path}`),
+                : `${(0, foldersConfig_1.hostDisplayLabel)(data, access.alias)} · ${relative}`,
+            tooltip: recentTooltip(access, `${local ? access.alias : (0, foldersConfig_1.hostDisplayLabel)(data, access.alias)}:${access.path}`),
             recent: true,
             local,
         }));
@@ -523,6 +529,7 @@ function collectHostRootRefs(aliases, data) {
             alias,
             local: false,
             favorite: (0, foldersConfig_1.isFavoriteHost)(alias, data),
+            displayLabel: (0, foldersConfig_1.hostDisplayLabel)(data, alias),
         })),
         ...localHosts
             .filter((alias) => !sshSet.has(alias.toLowerCase()))
@@ -530,6 +537,7 @@ function collectHostRootRefs(aliases, data) {
             alias,
             local: true,
             favorite: (0, foldersConfig_1.isFavoriteHost)(alias, data),
+            displayLabel: alias,
         })),
     ];
     for (const alias of localHosts) {
@@ -538,6 +546,7 @@ function collectHostRootRefs(aliases, data) {
                 alias,
                 local: true,
                 favorite: (0, foldersConfig_1.isFavoriteHost)(alias, data),
+                displayLabel: alias,
             });
         }
     }

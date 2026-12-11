@@ -33,7 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.ICON_PALETTE_NAMES = exports.ACTIVE_COLOR_NAMES = exports.DEFAULT_LOCAL_SEED = exports.VIRTUAL_HOST_POSITIONS = exports.MAX_CONNECT_WARMUP_DELAY_MS = exports.MAX_CONNECT_WARMUP_ATTEMPTS = exports.DEFAULT_SETTINGS = exports.MAX_RECENT_LIMIT = exports.DEFAULT_RECENT_LIMIT = void 0;
+exports.HOST_SOURCE_BAK_SUFFIX = exports.ICON_COLOR_FILTERS_BAK_SUFFIX = exports.ICON_PALETTE_NAMES = exports.ACTIVE_COLOR_NAMES = exports.DEFAULT_LOCAL_SEED = exports.VIRTUAL_HOST_POSITIONS = exports.MAX_CONNECT_WARMUP_DELAY_MS = exports.MAX_CONNECT_WARMUP_ATTEMPTS = exports.DEFAULT_SETTINGS = exports.MAX_RECENT_LIMIT = exports.DEFAULT_RECENT_LIMIT = void 0;
 exports.getFoldersConfigPath = getFoldersConfigPath;
 exports.folderLabel = folderLabel;
 exports.assertRemotePath = assertRemotePath;
@@ -44,6 +44,10 @@ exports.listLocalSubdirectories = listLocalSubdirectories;
 exports.sameLocalPath = sameLocalPath;
 exports.projectsRootForHost = projectsRootForHost;
 exports.repairPathUnderProjectsRoot = repairPathUnderProjectsRoot;
+exports.hostSourceAlias = hostSourceAlias;
+exports.resolveFoldersJsonKey = resolveFoldersJsonKey;
+exports.hostDisplayLabel = hostDisplayLabel;
+exports.hostDisplayTooltip = hostDisplayTooltip;
 exports.foldersForHost = foldersForHost;
 exports.findFolderEntry = findFolderEntry;
 exports.localVirtualHosts = localVirtualHosts;
@@ -51,6 +55,7 @@ exports.localFoldersForHost = localFoldersForHost;
 exports.findLocalFolderEntry = findLocalFolderEntry;
 exports.serializeFoldersForJson = serializeFoldersForJson;
 exports.parseActiveColor = parseActiveColor;
+exports.migrateLegacyIconColorFilters = migrateLegacyIconColorFilters;
 exports.normalizeIconColorFilter = normalizeIconColorFilter;
 exports.normalizeHostConnectWarmup = normalizeHostConnectWarmup;
 exports.hostConnectWarmupOverride = hostConnectWarmupOverride;
@@ -67,6 +72,9 @@ exports.normalizeFileWithMeta = normalizeFileWithMeta;
 exports.invalidateFoldersCache = invalidateFoldersCache;
 exports.cachedFoldersFile = cachedFoldersFile;
 exports.readFoldersFile = readFoldersFile;
+exports.orderDefaultsForJson = orderDefaultsForJson;
+exports.tidyFoldersData = tidyFoldersData;
+exports.tidyFoldersFile = tidyFoldersFile;
 exports.writeFoldersFile = writeFoldersFile;
 exports.defaultFolderPath = defaultFolderPath;
 exports.defaultHostFolderTemplate = defaultHostFolderTemplate;
@@ -93,6 +101,8 @@ exports.isFavoriteFolder = isFavoriteFolder;
 exports.visibleHostAliases = visibleHostAliases;
 exports.recentLimit = recentLimit;
 exports.labelFromDefaultFolder = labelFromDefaultFolder;
+exports.addFolderEntries = addFolderEntries;
+exports.addLocalFolderEntries = addLocalFolderEntries;
 exports.addFolderEntry = addFolderEntry;
 exports.addLocalFolderEntry = addLocalFolderEntry;
 exports.renameFolderEntry = renameFolderEntry;
@@ -389,11 +399,61 @@ function repairPathUnderProjectsRoot(remotePath, projectsRoot) {
     }
     return `${root}/${rest.replace(/^\/+/, "")}`;
 }
+/** Alias SSH d'une clé `folders` : `Source` s'il est défini, sinon la clé. */
+function hostSourceAlias(data, jsonKey) {
+    const settings = data?.hostFolderSettings;
+    if (!settings) {
+        return jsonKey;
+    }
+    const settingsKey = Object.keys(settings).find((key) => key === jsonKey) ??
+        Object.keys(settings).find((key) => (0, sshConfig_1.sameHost)(key, jsonKey));
+    const source = settingsKey ? settings[settingsKey]?.Source?.trim() : "";
+    return source || jsonKey;
+}
+function foldersLookupKeys(data) {
+    const keys = Object.keys(data.folders);
+    for (const key of Object.keys(data.hostFolderSettings ?? {})) {
+        if (!keys.some((existing) => existing === key)) {
+            keys.push(key);
+        }
+    }
+    return keys;
+}
+/**
+ * Clé JSON canonique pour un alias SSH ou un libellé affiché.
+ * Correspondance `Source` d'abord (premier gagnant si doublon), puis la clé.
+ */
+function resolveFoldersJsonKey(data, sshOrKey) {
+    if (!data) {
+        return undefined;
+    }
+    const keys = foldersLookupKeys(data);
+    const bySource = keys.find((key) => (0, sshConfig_1.sameHost)(hostSourceAlias(data, key), sshOrKey));
+    if (bySource) {
+        return bySource;
+    }
+    return keys.find((key) => (0, sshConfig_1.sameHost)(key, sshOrKey));
+}
+/** Libellé SSH-Folders : clé JSON si l'hôte a une entrée, sinon l'alias. */
+function hostDisplayLabel(data, sshAlias, local = false) {
+    if (local || !data) {
+        return sshAlias;
+    }
+    return resolveFoldersJsonKey(data, sshAlias) ?? sshAlias;
+}
+/** Infobulle hôte : « libellé (Source) » si les deux noms diffèrent. */
+function hostDisplayTooltip(display, source) {
+    if ((0, sshConfig_1.sameHost)(display, source)) {
+        return display;
+    }
+    return `${display} (${source})`;
+}
 function foldersForHost(data, host) {
     const entries = [];
     const seen = new Set();
     for (const [key, list] of Object.entries(data.folders)) {
-        if (!(0, sshConfig_1.sameHost)(key, host)) {
+        const source = hostSourceAlias(data, key);
+        if (!(0, sshConfig_1.sameHost)(source, host) && !(0, sshConfig_1.sameHost)(key, host)) {
             continue;
         }
         for (const entry of list) {
@@ -445,7 +505,14 @@ function findLocalFolderEntry(data, virtualHost, localPath) {
     return localFoldersForHost(data, virtualHost).find((entry) => sameLocalPath(entry.path, localPath));
 }
 function existingHostKey(data, host) {
-    return Object.keys(data.folders).find((key) => (0, sshConfig_1.sameHost)(key, host));
+    const resolved = resolveFoldersJsonKey(data, host);
+    if (!resolved) {
+        return undefined;
+    }
+    if (Object.prototype.hasOwnProperty.call(data.folders, resolved)) {
+        return resolved;
+    }
+    return Object.keys(data.folders).find((key) => (0, sshConfig_1.sameHost)(key, resolved));
 }
 function existingVirtualHostName(data, virtualHost) {
     return data.local?.find((entry) => (0, sshConfig_1.sameHost)(entry.VirtualHost, virtualHost))
@@ -483,22 +550,29 @@ function parseHostFoldersValue(raw) {
     }
     const rec = raw;
     const items = normalizeFolderEntryList(rec.items ?? rec.folders ?? rec.entries);
-    if (!Object.prototype.hasOwnProperty.call(rec, "DefaultHostFolder")) {
-        return items.length > 0 ? { items } : { items: [] };
+    const settings = {};
+    let hasSettings = false;
+    if (typeof rec.Source === "string" && rec.Source.trim()) {
+        settings.Source = rec.Source.trim();
+        hasSettings = true;
     }
-    if (typeof rec.DefaultHostFolder !== "string") {
-        return { items };
+    if (Object.prototype.hasOwnProperty.call(rec, "DefaultHostFolder")) {
+        if (typeof rec.DefaultHostFolder !== "string") {
+            return hasSettings ? { items, settings } : { items };
+        }
+        const trimmed = rec.DefaultHostFolder.trim();
+        if (trimmed) {
+            expandDefaultHostFolderTemplate(trimmed, "user");
+        }
+        settings.DefaultHostFolder = trimmed ? trimmed : "";
+        hasSettings = true;
     }
-    const trimmed = rec.DefaultHostFolder.trim();
-    if (trimmed) {
-        expandDefaultHostFolderTemplate(trimmed, "user");
+    if (hasSettings) {
+        return { items, settings };
     }
-    return {
-        items,
-        settings: { DefaultHostFolder: trimmed ? trimmed : "" },
-    };
+    return items.length > 0 ? { items } : { items: [] };
 }
-/** Sérialise `folders` (tableau ou bloc réglages + `items`). */
+/** Sérialise `folders` en bloc `{ Source, DefaultHostFolder?, items }`. */
 function serializeFoldersForJson(data) {
     const out = {};
     const settings = data.hostFolderSettings ?? {};
@@ -509,14 +583,17 @@ function serializeFoldersForJson(data) {
         const block = settings[settingsKey];
         const hasDefault = block &&
             Object.prototype.hasOwnProperty.call(block, "DefaultHostFolder");
-        if (hasDefault) {
-            out[host] = {
-                DefaultHostFolder: block.DefaultHostFolder ?? "",
-                items,
-            };
+        const source = block?.Source?.trim() || host;
+        if (!hasDefault && items.length === 0 && !block?.Source?.trim()) {
+            continue;
         }
-        else if (items.length > 0) {
-            out[host] = items;
+        const serialized = { Source: source };
+        if (hasDefault) {
+            serialized.DefaultHostFolder = block.DefaultHostFolder ?? "";
+        }
+        serialized.items = items;
+        if (hasDefault || items.length > 0 || Boolean(block?.Source?.trim())) {
+            out[host] = serialized;
         }
     }
     return out;
@@ -714,10 +791,43 @@ function parseActiveColor(raw) {
 }
 function iconColorFilterHasMatcher(filter) {
     return (filter.name !== undefined ||
+        filter.label !== undefined ||
         filter.path !== undefined ||
         filter.favorite === true ||
         filter.archive === true);
 }
+/** Ancien raccourci : `path` sans `/` ni joker → `label` (entrée dossier). */
+function migrateLegacyIconColorFilters(filters) {
+    if (!Array.isArray(filters)) {
+        return { filters, changed: false };
+    }
+    let changed = false;
+    const next = filters.map((item) => {
+        if (!item || typeof item !== "object" || Array.isArray(item)) {
+            return item;
+        }
+        const rec = item;
+        if (rec.scope !== "folder") {
+            return item;
+        }
+        if (typeof rec.label === "string" && rec.label.trim()) {
+            return item;
+        }
+        if (typeof rec.path !== "string") {
+            return item;
+        }
+        const path = rec.path.trim();
+        if (!path || /[*?]/.test(path) || path.includes("/")) {
+            return item;
+        }
+        const { path: _legacy, ...rest } = rec;
+        changed = true;
+        return { ...rest, label: path };
+    });
+    return { filters: next, changed };
+}
+exports.ICON_COLOR_FILTERS_BAK_SUFFIX = ".icon-color-filters.bak";
+exports.HOST_SOURCE_BAK_SUFFIX = ".source.bak";
 function isIconColorFilterScope(value) {
     return value === "host" || value === "folder";
 }
@@ -737,6 +847,9 @@ function normalizeIconColorFilter(raw) {
     if (typeof rec.name === "string" && rec.name.trim()) {
         filter.name = rec.name.trim();
     }
+    if (typeof rec.label === "string" && rec.label.trim()) {
+        filter.label = rec.label.trim();
+    }
     if (typeof rec.path === "string" && rec.path.trim()) {
         filter.path = rec.path.trim();
     }
@@ -749,7 +862,8 @@ function normalizeIconColorFilter(raw) {
     if (!iconColorFilterHasMatcher(filter)) {
         return undefined;
     }
-    if (filter.scope === "host" && (filter.archive === true || filter.path)) {
+    if (filter.scope === "host" &&
+        (filter.archive === true || filter.path || filter.label)) {
         return undefined;
     }
     return filter;
@@ -818,7 +932,11 @@ function hostDefaultFolderOverride(data, alias) {
     if (!map || typeof map !== "object") {
         return undefined;
     }
-    const key = Object.keys(map).find((entry) => (0, sshConfig_1.sameHost)(entry, alias));
+    const resolved = resolveFoldersJsonKey(data, alias);
+    const key = (resolved &&
+        (Object.keys(map).find((entry) => entry === resolved) ??
+            Object.keys(map).find((entry) => (0, sshConfig_1.sameHost)(entry, resolved)))) ||
+        Object.keys(map).find((entry) => (0, sshConfig_1.sameHost)(entry, alias));
     if (!key) {
         return undefined;
     }
@@ -933,9 +1051,29 @@ function normalizeFile(raw) {
 }
 function normalizeFileWithMeta(raw) {
     if (!raw || typeof raw !== "object") {
-        return { data: { ...EMPTY_FILE }, repairedPaths: false };
+        return {
+            data: { ...EMPTY_FILE },
+            repairedPaths: false,
+            migratedIconColorFilters: false,
+            migratedHostSource: false,
+        };
     }
-    const source = raw;
+    let source = raw;
+    let migratedIconColorFilters = false;
+    const rawDefaultsForMigrate = source.defaults;
+    if (rawDefaultsForMigrate && Array.isArray(rawDefaultsForMigrate.IconColorFilters)) {
+        const { filters, changed } = migrateLegacyIconColorFilters(rawDefaultsForMigrate.IconColorFilters);
+        if (changed) {
+            migratedIconColorFilters = true;
+            source = {
+                ...source,
+                defaults: {
+                    ...(source.defaults ?? {}),
+                    IconColorFilters: filters,
+                },
+            };
+        }
+    }
     const foldersRaw = source.folders;
     // `folders` absent ou invalide : on garde quand même `local[]` (VirtualHost).
     const folders = {};
@@ -963,6 +1101,7 @@ function normalizeFileWithMeta(raw) {
             }
             const trimmed = value.trim();
             hostFolderSettings[host] = {
+                ...hostFolderSettings[host],
                 DefaultHostFolder: trimmed ? trimmed : "",
             };
         }
@@ -1006,6 +1145,22 @@ function normalizeFileWithMeta(raw) {
             return { ...entry, path: pathFixed };
         });
     }
+    let migratedHostSource = false;
+    const hostKeys = new Set([
+        ...Object.keys(folders),
+        ...Object.keys(hostFolderSettings),
+    ]);
+    for (const key of hostKeys) {
+        if (hostFolderSettings[key]?.Source?.trim()) {
+            continue;
+        }
+        const settingsKey = Object.keys(hostFolderSettings).find((entry) => entry === key) ?? key;
+        hostFolderSettings[settingsKey] = {
+            ...(hostFolderSettings[settingsKey] ?? {}),
+            Source: key,
+        };
+        migratedHostSource = true;
+    }
     return {
         data: {
             folders,
@@ -1014,7 +1169,12 @@ function normalizeFileWithMeta(raw) {
             ...(defaults ? { defaults } : {}),
         },
         repairedPaths,
+        migratedIconColorFilters,
+        migratedHostSource,
     };
+}
+async function backupFoldersFileBeforeMigration(filePath, content, suffix) {
+    await fs.writeFile(`${filePath}${suffix}`, content, "utf8");
 }
 let foldersCache;
 let foldersInFlight;
@@ -1049,7 +1209,7 @@ async function loadFoldersFile(filePath) {
     catch {
         throw new Error(vscode.l10n.t("Invalid JSON file: {0}", filePath));
     }
-    const { data, repairedPaths } = normalizeFileWithMeta(parsed);
+    const { data, repairedPaths, migratedIconColorFilters, migratedHostSource } = normalizeFileWithMeta(parsed);
     const rawDefaults = parsed && typeof parsed === "object"
         ? parsed.defaults
         : undefined;
@@ -1060,7 +1220,24 @@ async function loadFoldersFile(filePath) {
         seedDefaultLocal: !rawHadLocal,
     });
     foldersCache = { path: filePath, data: merged.data };
-    if (merged.added || (repairedPaths && !(0, devMode_1.isDevMode)())) {
+    const persistRepair = repairedPaths && !(0, devMode_1.isDevMode)();
+    const persistIconFilterMigration = migratedIconColorFilters && !(0, devMode_1.isDevMode)();
+    const persistHostSourceMigration = migratedHostSource && !(0, devMode_1.isDevMode)();
+    if (merged.added ||
+        persistRepair ||
+        persistIconFilterMigration ||
+        persistHostSourceMigration) {
+        if (persistIconFilterMigration) {
+            await backupFoldersFileBeforeMigration(filePath, content, exports.ICON_COLOR_FILTERS_BAK_SUFFIX);
+        }
+        if (persistHostSourceMigration) {
+            try {
+                await fs.access(`${filePath}${exports.HOST_SOURCE_BAK_SUFFIX}`);
+            }
+            catch {
+                await backupFoldersFileBeforeMigration(filePath, content, exports.HOST_SOURCE_BAK_SUFFIX);
+            }
+        }
         await writeFoldersFile(merged.data);
     }
     return foldersCache.data;
@@ -1078,6 +1255,98 @@ async function readFoldersFile() {
     }
     return foldersInFlight;
 }
+const DEFAULTS_KEY_ORDER = [
+    "DefaultFolder",
+    "DefaultHostFolder",
+    "RecentLimit",
+    "SortAlphabetical",
+    "GroupSameName",
+    "VirtualHostPosition",
+    "LastFolder",
+    "ArchiveParents",
+    "ActiveColor",
+    "HiddenHosts",
+    "FavoriteHosts",
+    "RepeatFavoriteHostsInList",
+    "FavoriteHostIconColor",
+    "HostIconColors",
+    "IconColorFilters",
+    "HostScripts",
+    "ConnectWarmup",
+    "ConnectWarmupAttempts",
+    "ConnectWarmupDelayMs",
+    "HostConnectWarmup",
+];
+function compareJsonName(a, b) {
+    return a.localeCompare(b, "fr", { sensitivity: "base", numeric: true });
+}
+function folderSortLabel(entry) {
+    const label = entry.label?.trim();
+    if (label) {
+        return label;
+    }
+    const normalized = entry.path.replace(/\\/g, "/").replace(/\/+$/, "");
+    const parts = normalized.split("/");
+    return parts[parts.length - 1] || entry.path;
+}
+/** Réordonne `defaults` par catégorie. `HostIconColors`, `IconColorFilters`, `HostScripts` et `HostConnectWarmup` gardent leur ordre d'exécution. */
+function orderDefaultsForJson(defaults) {
+    const source = defaults ?? {};
+    const ordered = {};
+    for (const key of DEFAULTS_KEY_ORDER) {
+        if (Object.prototype.hasOwnProperty.call(source, key)) {
+            ordered[key] = source[key];
+        }
+    }
+    for (const [key, value] of Object.entries(source)) {
+        if (!Object.prototype.hasOwnProperty.call(ordered, key)) {
+            ordered[key] = value;
+        }
+    }
+    return ordered;
+}
+/** Hôtes A-Z, dossiers A-Z, `local[]` par VirtualHost puis libellé. */
+function tidyFoldersData(data) {
+    const hostNames = [
+        ...new Set([
+            ...Object.keys(data.folders),
+            ...Object.keys(data.hostFolderSettings ?? {}),
+        ]),
+    ].sort(compareJsonName);
+    const folders = {};
+    const hostFolderSettings = {};
+    for (const host of hostNames) {
+        const list = [...(data.folders[host] ?? [])].sort((a, b) => compareJsonName(folderSortLabel(a), folderSortLabel(b)));
+        if (list.length > 0 || data.folders[host]) {
+            folders[host] = list;
+        }
+        const settingsKey = Object.keys(data.hostFolderSettings ?? {}).find((key) => key === host) ??
+            Object.keys(data.hostFolderSettings ?? {}).find((key) => (0, sshConfig_1.sameHost)(key, host));
+        if (settingsKey && data.hostFolderSettings?.[settingsKey]) {
+            hostFolderSettings[host] = { ...data.hostFolderSettings[settingsKey] };
+        }
+    }
+    const local = [...(data.local ?? [])].sort((a, b) => {
+        const byHost = compareJsonName(a.VirtualHost, b.VirtualHost);
+        if (byHost !== 0) {
+            return byHost;
+        }
+        return compareJsonName(folderSortLabel(a), folderSortLabel(b));
+    });
+    return {
+        ...data,
+        defaults: orderDefaultsForJson(data.defaults),
+        folders,
+        ...(Object.keys(hostFolderSettings).length > 0
+            ? { hostFolderSettings }
+            : {}),
+        local,
+    };
+}
+async function tidyFoldersFile() {
+    const data = await readFoldersFile();
+    await writeFoldersFile(tidyFoldersData(data));
+}
 async function writeFoldersFile(data) {
     const filePath = getFoldersConfigPath();
     (0, devMode_1.assertDevWritePath)(filePath);
@@ -1092,7 +1361,9 @@ async function writeFoldersFile(data) {
         folders: serializeFoldersForJson(complete),
     }, null, 2)}\n`;
     await fs.writeFile(filePath, payload, "utf8");
-    foldersCache = { path: filePath, data: normalizeFile(complete) };
+    // `complete.folders` est déjà normalisé (tableaux). Reparser perdrait `Source`
+    // et `DefaultHostFolder`, stockés à part dans `hostFolderSettings`.
+    foldersCache = { path: filePath, data: complete };
 }
 function defaultFolderPath(data) {
     const value = data.defaults?.DefaultFolder?.trim();
@@ -1157,7 +1428,7 @@ function compareHostRoots(a, b, data, options = {}) {
         return Number(a.local) - Number(b.local);
     }
     if (sortAlphabetical(data)) {
-        const byName = a.alias.localeCompare(b.alias, "fr", {
+        const byName = (a.displayLabel ?? a.alias).localeCompare(b.displayLabel ?? b.alias, "fr", {
             sensitivity: "base",
             numeric: true,
         });
@@ -1303,6 +1574,64 @@ function labelFromDefaultFolder(remotePath, defaultFolder) {
     }
     return path.posix.basename(normalizedPath);
 }
+/** Ajoute plusieurs dossiers distants absents. Retourne le nombre ajouté. */
+async function addFolderEntries(host, entries) {
+    const data = await readFoldersFile();
+    const key = existingHostKey(data, host) ?? host;
+    const list = data.folders[key] ?? [];
+    let added = 0;
+    for (const entry of entries) {
+        if (list.some((item) => item.path === entry.path)) {
+            continue;
+        }
+        if (foldersForHost(data, key).some((item) => item.path === entry.path)) {
+            continue;
+        }
+        list.push(entry);
+        added += 1;
+    }
+    if (added === 0) {
+        return 0;
+    }
+    data.folders[key] = list;
+    if (!data.hostFolderSettings?.[key]?.Source?.trim()) {
+        data.hostFolderSettings = {
+            ...(data.hostFolderSettings ?? {}),
+            [key]: {
+                ...(data.hostFolderSettings?.[key] ?? {}),
+                Source: data.hostFolderSettings?.[key]?.Source?.trim() || host,
+            },
+        };
+    }
+    await writeFoldersFile(data);
+    return added;
+}
+/** Ajoute plusieurs dossiers locaux absents sous un VirtualHost. */
+async function addLocalFolderEntries(virtualHost, entries) {
+    const data = await readFoldersFile();
+    const group = existingVirtualHostName(data, virtualHost) ?? virtualHost.trim();
+    const list = data.local ?? [];
+    let added = 0;
+    for (const entry of entries) {
+        const pathValue = assertLocalPath(entry.path);
+        if (list.some((item) => (0, sshConfig_1.sameHost)(item.VirtualHost, group) &&
+            sameLocalPath(item.path, pathValue))) {
+            continue;
+        }
+        list.push({
+            VirtualHost: group,
+            path: pathValue,
+            ...(entry.label?.trim() ? { label: entry.label.trim() } : {}),
+        });
+        added += 1;
+    }
+    if (added === 0) {
+        return 0;
+    }
+    data.local = list;
+    await writeFoldersFile(data);
+    return added;
+}
 async function addFolderEntry(host, entry) {
     const data = await readFoldersFile();
     const key = existingHostKey(data, host) ?? host;
@@ -1312,6 +1641,15 @@ async function addFolderEntry(host, entry) {
     const list = data.folders[key] ?? [];
     list.push(entry);
     data.folders[key] = list;
+    if (!data.hostFolderSettings?.[key]?.Source?.trim()) {
+        data.hostFolderSettings = {
+            ...(data.hostFolderSettings ?? {}),
+            [key]: {
+                ...(data.hostFolderSettings?.[key] ?? {}),
+                Source: data.hostFolderSettings?.[key]?.Source?.trim() || key,
+            },
+        };
+    }
     await writeFoldersFile(data);
 }
 async function addLocalFolderEntry(entry) {

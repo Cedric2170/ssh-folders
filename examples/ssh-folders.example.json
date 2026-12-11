@@ -37,7 +37,8 @@
       { "scope": "folder", "path": "*shared*", "color": "green" },
       { "scope": "folder", "archive": true, "color": "grey" },
       { "scope": "folder", "favorite": true, "color": "yellow" },
-      { "scope": "folder", "path": "*_old*", "color": "grey" }
+      { "scope": "folder", "path": "*_old*", "color": "grey" },
+      { "scope": "folder", "label": "traefik", "color": "coral" }
     ]
   },
   "local": [
@@ -77,6 +78,7 @@
   ],
   "folders": {
     "demo-docker": {
+      "Source": "demo-docker",
       "DefaultHostFolder": "/home/USERNAME",
       "items": [
       {
@@ -205,7 +207,8 @@
       }
       ]
     },
-    "work-lab": {
+    "Lab display": {
+      "Source": "work-lab",
       "DefaultHostFolder": "/home/USERNAME/lab",
       "items": [
       {

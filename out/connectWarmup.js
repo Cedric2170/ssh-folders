@@ -36,6 +36,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.runConnectWarmupIfNeeded = runConnectWarmupIfNeeded;
 const vscode = __importStar(require("vscode"));
 const foldersConfig_1 = require("./foldersConfig");
+const hostReachability_1 = require("./hostReachability");
 const projectFolder_1 = require("./projectFolder");
 function delay(ms) {
     if (ms <= 0) {
@@ -49,7 +50,10 @@ function delay(ms) {
  */
 async function runConnectWarmupIfNeeded(alias, data) {
     if (!(0, foldersConfig_1.connectWarmupEnabled)(data, alias)) {
-        return;
+        return true;
+    }
+    if (!(await (0, hostReachability_1.ensureHostReachableByPing)(alias))) {
+        return false;
     }
     const { attempts, delayMs } = (0, foldersConfig_1.connectWarmupOptions)(data);
     const title = vscode.l10n.t("Warming up SSH route for {0}…", alias);
@@ -68,5 +72,6 @@ async function runConnectWarmupIfNeeded(alias, data) {
             }
         }
     });
+    return true;
 }
 //# sourceMappingURL=connectWarmup.js.map

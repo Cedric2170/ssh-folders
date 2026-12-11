@@ -84,6 +84,7 @@ function pathPatternMatches(pattern, folderPath) {
 }
 function filterHasMatcher(filter) {
     return (filter.name !== undefined ||
+        filter.label !== undefined ||
         filter.path !== undefined ||
         filter.favorite === true ||
         filter.archive === true);
@@ -122,7 +123,7 @@ function filterMatchesHost(filter, alias, data) {
     if (filter.scope !== "host" || !filterHasMatcher(filter)) {
         return false;
     }
-    if (filter.archive === true || filter.path) {
+    if (filter.archive === true || filter.path || filter.label) {
         return false;
     }
     if (filter.favorite === true && !(0, foldersConfig_1.isFavoriteHost)(alias, data)) {
@@ -146,6 +147,12 @@ function filterMatchesFolder(filter, alias, entry, data) {
     }
     if (filter.name && !(0, foldersConfig_1.hostPatternMatches)(filter.name, alias)) {
         return false;
+    }
+    if (filter.label) {
+        const entryLabel = entry.label?.trim();
+        if (!entryLabel || !(0, foldersConfig_1.hostPatternMatches)(filter.label, entryLabel)) {
+            return false;
+        }
     }
     if (filter.path && !pathPatternMatches(filter.path, entry.path)) {
         return false;
