@@ -53,13 +53,14 @@ The **Actions** section in the sidebar offers **Tidy JSON** and **Scan a folder*
 
 **Tidy JSON** rewrites `ssh-folders.json`: `defaults` keys by category (display, favorites, colors, scripts, warmup); `IconColorFilters`, `HostIconColors`, `HostScripts` and `HostConnectWarmup` keep their order, which decides execution. Hosts (`folders` and `VirtualHost`) and folders are sorted alphabetically.
 
-**Scan a folder**. Local groups are listed first. Choose a local group or an SSH host, then a registered folder. For a local group, **Other path…** opens the folder picker on this machine. The scan adds immediate subfolders that are not already in the JSON. Hidden names are skipped. An `ArchiveParents` folder (`_old`, `old`, …) is added itself; its contents are not scanned. On a remote host, the scan first runs SSH warmup when `ConnectWarmup` (or `HostConnectWarmup`) is enabled, then retries once if the connection fails.
+**Scan a folder**. First choose **SSH host** or **Local group**. SSH: pick a host, then a registered folder or **Other path…** (POSIX path). Local: **VirtualHost** (list or free text), then browse folders on this machine starting at `defaults.DefaultLocalScanFolder` (default `~/Documents`). The scan adds immediate subfolders that are not already in the JSON. Hidden names are skipped. An `ArchiveParents` folder (`_old`, `old`, …) is added itself; its contents are not scanned. On a remote host, the scan first runs SSH warmup when `ConnectWarmup` (or `HostConnectWarmup`) is enabled, then retries once if the connection fails.
 
 ## `defaults`
 
 | Key | Default | Effect |
 | --- | --- | --- |
 | `DefaultFolder` | `""` | Suggestion for `+` and labels ; empty = unset ; unrelated to host connect. |
+| `DefaultLocalScanFolder` | `~/Documents` | Starting folder for local scan (VirtualHost) ; empty = `~/Documents`. |
 | `DefaultHostFolder` | `/home/USERNAME` | Folder on direct host connect (current / new window) ; `USERNAME` = SSH `User` or local login ; empty = no folder. Per-host override in `folders.<alias>.DefaultHostFolder`. |
 | `RecentLimit` | `20` | Recent view size (1–100). |
 | `SortAlphabetical` | `true` | A-Z sort (except recent view). |

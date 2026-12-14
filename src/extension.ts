@@ -11,6 +11,7 @@ import {
   connectWarmupEnabled,
   connectWarmupOptions,
   defaultFolderPath,
+  defaultLocalScanFolderPath,
   folderLabel,
   localFoldersForHost,
   readFoldersFile,
@@ -351,26 +352,39 @@ type LocalPathPickItem = vscode.QuickPickItem & {
 
 /** Parcourt les dossiers locaux à partir de ~/ ; conserve ~ dans le chemin choisi. */
 async function pickLocalFolderPath(
-  virtualHost: string
+  virtualHost: string,
+  options?: { scan?: boolean; startPath?: string }
 ): Promise<string | undefined> {
+  const scan = options?.scan === true;
   const picker = vscode.window.createQuickPick<LocalPathPickItem>();
-  picker.title = vscode.l10n.t("Add a local folder — {0}", virtualHost);
-  picker.placeholder = vscode.l10n.t(
-    "Choose a folder, navigate with Enter, or type a path (~/...)"
-  );
+  picker.title = scan
+    ? vscode.l10n.t("Folder to scan — {0}", virtualHost)
+    : vscode.l10n.t("Add a local folder — {0}", virtualHost);
+  picker.placeholder = scan
+    ? vscode.l10n.t(
+        "Choose a folder to scan, navigate with Enter, or type a path (~/...)"
+      )
+    : vscode.l10n.t(
+        "Choose a folder, navigate with Enter, or type a path (~/...)"
+      );
   picker.ignoreFocusOut = true;
   picker.matchOnDescription = true;
 
-  let current = currentOpenLocalFolderPath() ?? "~";
+  let current =
+    options?.startPath?.trim() ||
+    (scan ? undefined : currentOpenLocalFolderPath()) ||
+    "~";
 
   const refresh = async (): Promise<void> => {
     picker.busy = true;
     const display = current === "~" ? "~" : current.replace(/\/+$/, "");
-    picker.title = vscode.l10n.t(
-      "Add a local folder — {0}  ·  {1}",
-      virtualHost,
-      display
-    );
+    picker.title = scan
+      ? vscode.l10n.t("Folder to scan — {0}  ·  {1}", virtualHost, display)
+      : vscode.l10n.t(
+          "Add a local folder — {0}  ·  {1}",
+          virtualHost,
+          display
+        );
     const absolute = expandLocalPath(display);
     const home = expandLocalPath("~");
     const subdirs = await listLocalSubdirectories(display);
@@ -829,14 +843,9 @@ async function activateOnce(
     applyViewMode(mode);
   }
 
-  async function pickScanRoot(
-    alias: string,
-    local: boolean
-  ): Promise<string | undefined> {
+  async function pickScanRoot(alias: string): Promise<string | undefined> {
     const data = await readFoldersFile();
-    const entries = local
-      ? localFoldersForHost(data, alias)
-      : foldersForHost(data, alias);
+    const entries = foldersForHost(data, alias);
     type RootItem = vscode.QuickPickItem & { folderPath?: string; other?: boolean };
     const items: RootItem[] = entries.map((entry) => ({
       label: folderLabel(entry),
@@ -848,7 +857,7 @@ async function activateOnce(
       other: true,
     });
     const picked = await vscode.window.showQuickPick(items, {
-      title: vscode.l10n.t("Folder to scan — {0}", hostDisplayLabel(data, alias, local)),
+      title: vscode.l10n.t("Folder to scan — {0}", hostDisplayLabel(data, alias)),
       placeHolder: vscode.l10n.t("Choose a registered folder, or another path"),
     });
     if (!picked) {
@@ -857,37 +866,14 @@ async function activateOnce(
     if (!picked.other && picked.folderPath) {
       return picked.folderPath;
     }
-    if (local) {
-      const chosen = await vscode.window.showOpenDialog({
-        canSelectFiles: false,
-        canSelectFolders: true,
-        canSelectMany: false,
-        defaultUri: vscode.Uri.file(expandLocalPath("~/Documents")),
-        openLabel: vscode.l10n.t("Scan this folder"),
-        title: vscode.l10n.t(
-          "Folder to scan — {0}",
-          hostDisplayLabel(data, alias, true)
-        ),
-      });
-      if (!chosen?.[0]) {
-        return undefined;
-      }
-      return toTildePath(chosen[0].fsPath);
-    }
     const fallback = defaultFolderPath(data) || "/";
     const typed = await vscode.window.showInputBox({
-      title: vscode.l10n.t("Folder to scan — {0}", hostDisplayLabel(data, alias, local)),
-      prompt: local
-        ? vscode.l10n.t("Local path to scan (absolute or ~/...)")
-        : vscode.l10n.t("Absolute POSIX path to scan"),
+      title: vscode.l10n.t("Folder to scan — {0}", hostDisplayLabel(data, alias)),
+      prompt: vscode.l10n.t("Absolute POSIX path to scan"),
       value: fallback,
       validateInput: (value) => {
         try {
-          if (local) {
-            assertLocalPath(value);
-          } else {
-            assertRemotePath(value);
-          }
+          assertRemotePath(value);
           return undefined;
         } catch (error) {
           return (error as Error).message;
@@ -897,69 +883,162 @@ async function activateOnce(
     if (!typed) {
       return undefined;
     }
-    return local ? assertLocalPath(typed) : assertRemotePath(typed);
+    return assertRemotePath(typed);
   }
 
-  async function pickScanHost(): Promise<HostPick | undefined> {
+  type ScanTargetKind = "ssh" | "local";
+
+  async function pickScanTargetKind(): Promise<ScanTargetKind | undefined> {
+    type TargetItem = vscode.QuickPickItem & { target: ScanTargetKind };
+    const items: TargetItem[] = [
+      {
+        label: vscode.l10n.t("SSH host"),
+        description: "SSH",
+        target: "ssh",
+      },
+      {
+        label: vscode.l10n.t("Local group"),
+        description: vscode.l10n.t("VirtualHost"),
+        target: "local",
+      },
+    ];
+    const picked = await vscode.window.showQuickPick(items, {
+      title: vscode.l10n.t("Scan a folder"),
+      placeHolder: vscode.l10n.t(
+        "Scan on an SSH host or under a local VirtualHost"
+      ),
+      matchOnDescription: true,
+    });
+    return picked?.target;
+  }
+
+  async function pickScanSshHost(): Promise<string | undefined> {
     const listed = await listHostAliases();
     const data = await readFoldersFile().catch(() => undefined);
     const visibleSsh = visibleHostAliases(listed, data);
-    const visibleLocal = visibleHostAliases(localVirtualHosts(data), data);
     const sshAliases = sortAlphabetical(data)
       ? sortHostAliases(visibleSsh)
       : visibleSsh;
-    const localAliases = sortAlphabetical(data)
-      ? sortHostAliases(visibleLocal)
-      : visibleLocal;
-    type PickItem = vscode.QuickPickItem & { local: boolean; alias: string };
-    const items: PickItem[] = [
-      ...localAliases.map((label) => ({
+    type PickItem = vscode.QuickPickItem & { alias: string };
+    const items: PickItem[] = sshAliases.map((alias) => {
+      const label = hostDisplayLabel(data, alias);
+      return {
         label,
-        alias: label,
-        description: vscode.l10n.t("Local"),
-        local: true,
-      })),
-      ...sshAliases.map((alias) => {
-        const label = hostDisplayLabel(data, alias);
-        return {
-          label,
-          alias,
-          description:
-            label === alias || label.toLowerCase() === alias.toLowerCase()
-              ? "SSH"
-              : alias,
-          local: false,
-        };
-      }),
-    ];
+        alias,
+        description:
+          label === alias || label.toLowerCase() === alias.toLowerCase()
+            ? "SSH"
+            : alias,
+      };
+    });
     if (items.length === 0) {
       void vscode.window.showWarningMessage(
-        vscode.l10n.t(
-          "No SSH host or local group. Add a VirtualHost in local[] or an SSH Host."
-        )
+        listed.length === 0
+          ? vscode.l10n.t(
+              "No SSH host in ~/.ssh/config. Add a Host entry first."
+            )
+          : vscode.l10n.t(
+              "All SSH hosts are hidden (defaults.HiddenHosts)."
+            )
       );
       return undefined;
     }
     const picked = await vscode.window.showQuickPick(items, {
       title: vscode.l10n.t("Scan a folder"),
-      placeHolder: vscode.l10n.t(
-        "Local group or SSH host whose folder should be scanned"
-      ),
+      placeHolder: vscode.l10n.t("SSH host whose folder should be scanned"),
       matchOnDescription: true,
     });
-    if (!picked) {
-      return undefined;
-    }
-    return { alias: picked.alias, local: picked.local };
+    return picked?.alias;
+  }
+
+  async function pickScanVirtualHost(): Promise<string | undefined> {
+    const data = await readFoldersFile().catch(() => undefined);
+    const visibleLocal = visibleHostAliases(localVirtualHosts(data), data);
+    const localAliases = sortAlphabetical(data)
+      ? sortHostAliases(visibleLocal)
+      : visibleLocal;
+    type PickItem = vscode.QuickPickItem & { alias: string };
+    const items: PickItem[] = localAliases.map((label) => ({
+      label,
+      alias: label,
+      description: vscode.l10n.t("Local"),
+    }));
+
+    const picker = vscode.window.createQuickPick<PickItem>();
+    picker.title = vscode.l10n.t("Scan a folder");
+    picker.placeholder = vscode.l10n.t(
+      "VirtualHost for new folders — type freely for a new group"
+    );
+    picker.items = items;
+    picker.ignoreFocusOut = true;
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (value: string | undefined): void => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        picker.dispose();
+        resolve(value);
+      };
+      picker.onDidAccept(() => {
+        const selected = picker.selectedItems[0] ?? picker.activeItems[0];
+        const typed = picker.value.trim();
+        if (
+          selected &&
+          (!typed ||
+            sameHost(selected.label, typed) ||
+            sameHost(selected.alias, typed))
+        ) {
+          finish(selected.alias);
+          return;
+        }
+        if (!typed) {
+          finish(undefined);
+          return;
+        }
+        const typedMatch = items.find(
+          (item) => sameHost(item.label, typed) || sameHost(item.alias, typed)
+        );
+        finish(typedMatch?.alias ?? typed);
+      });
+      picker.onDidHide(() => {
+        finish(undefined);
+      });
+      picker.show();
+    });
   }
 
   async function scanFolder(): Promise<void> {
-    const picked = await pickScanHost();
-    if (!picked) {
+    const kind = await pickScanTargetKind();
+    if (!kind) {
       return;
     }
-    const { alias, local } = picked;
-    const root = await pickScanRoot(alias, local);
+    let alias: string;
+    let local: boolean;
+    let root: string | undefined;
+    if (kind === "ssh") {
+      const sshAlias = await pickScanSshHost();
+      if (!sshAlias) {
+        return;
+      }
+      alias = sshAlias;
+      local = false;
+      root = await pickScanRoot(alias);
+    } else {
+      const virtualHost = await pickScanVirtualHost();
+      if (!virtualHost) {
+        return;
+      }
+      alias = virtualHost;
+      local = true;
+      const data = await readFoldersFile();
+      root = await pickLocalFolderPath(alias, {
+        scan: true,
+        startPath: defaultLocalScanFolderPath(data),
+      });
+    }
     if (!root) {
       return;
     }

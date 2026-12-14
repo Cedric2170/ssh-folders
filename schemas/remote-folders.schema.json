@@ -109,6 +109,19 @@
             }
           ]
         },
+        "DefaultLocalScanFolder": {
+          "description": "Chemin local proposé au démarrage de l'action Scanner un dossier (branche Local / VirtualHost). Absolu ou `~/…`. Chaîne vide = valeur catalogue (`~/Documents`).\n\nLocal path offered when starting Scan a folder (Local / VirtualHost branch). Absolute or `~/…`. Empty string = catalog default (`~/Documents`).",
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 0
+            },
+            {
+              "type": "string",
+              "pattern": "^(~|/)"
+            }
+          ]
+        },
         "RecentLimit": {
           "type": "integer",
           "minimum": 1,

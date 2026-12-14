@@ -53,7 +53,7 @@ Le segment **Actions** de la barre latérale propose **Mettre au propre le JSON*
 
 **Mettre au propre le JSON** réécrit `ssh-folders.json` : clés `defaults` par catégorie (affichage, favoris, couleurs, scripts, warmup) ; `IconColorFilters`, `HostIconColors`, `HostScripts` et `HostConnectWarmup` conservent leur ordre, qui décide de l'exécution. Les hôtes (`folders` et `VirtualHost`) et les dossiers sont classés alphabétiquement.
 
-**Scanner un dossier**. Les groupes locaux sont proposés en premier. Choisir un groupe local ou un hôte SSH, puis un dossier déjà enregistré. Pour un groupe local, **Autre chemin…** ouvre le sélecteur de dossiers du poste. Le scan ajoute les sous-dossiers immédiats absents du JSON. Les noms cachés sont ignorés. Un dossier `ArchiveParents` (`_old`, `old`, …) est ajouté lui-même ; son contenu n'est pas parcouru. Sur un hôte distant, le scan lance d'abord le warmup SSH si `ConnectWarmup` (ou `HostConnectWarmup`) est actif, puis réessaie une fois en cas d'échec de connexion.
+**Scanner un dossier**. Choisir d'abord **Hôte SSH** ou **Groupe local**. SSH : hôte puis dossier enregistré ou **Autre chemin…** (chemin POSIX). Local : **VirtualHost** (liste ou saisie libre), puis navigation dans les dossiers du poste à partir de `defaults.DefaultLocalScanFolder` (`~/Documents` par défaut). Le scan ajoute les sous-dossiers immédiats absents du JSON. Les noms cachés sont ignorés. Un dossier `ArchiveParents` (`_old`, `old`, …) est ajouté lui-même ; son contenu n'est pas parcouru. Sur un hôte distant, le scan lance d'abord le warmup SSH si `ConnectWarmup` (ou `HostConnectWarmup`) est actif, puis réessaie une fois en cas d'échec de connexion.
 
 ## `defaults`
 
@@ -61,6 +61,7 @@ Le segment **Actions** de la barre latérale propose **Mettre au propre le JSON*
 | --- | --- | --- |
 | `DefaultFolder` | `""` | Proposition au `+` et pour le libellé ; vide = rien ; indépendant du clic hôte. |
 | `DefaultHostFolder` | `/home/USERNAME` | Dossier ouvert à la connexion directe hôte (fenêtre actuelle / nouvelle) ; `USERNAME` = `User` SSH ou login local ; vide = pas de dossier. Surcharge par alias dans `folders.<alias>.DefaultHostFolder`. |
+| `DefaultLocalScanFolder` | `~/Documents` | Dossier de départ du scan local (VirtualHost) ; vide = `~/Documents`. |
 | `RecentLimit` | `20` | Vue derniers accès (1–100). |
 | `SortAlphabetical` | `true` | Tri A-Z (sauf derniers accès). |
 | `GroupSameName` | `true` | Regroupement familles de noms en vue A-Z. |

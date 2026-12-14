@@ -35,6 +35,8 @@ export const MAX_RECENT_LIMIT = 100;
 export const DEFAULT_SETTINGS = {
   DefaultFolder: "",
   DefaultHostFolder: "/home/USERNAME",
+  /** Dossier local proposé au scan (action « Scanner un dossier », branche Local). */
+  DefaultLocalScanFolder: "~/Documents",
   RecentLimit: DEFAULT_RECENT_LIMIT,
   ActiveColor: "green",
   SortAlphabetical: true,
@@ -193,6 +195,8 @@ export interface FolderDefaults {
   DefaultFolder?: string;
   /** Ouverture au clic hôte (même / nouvelle fenêtre) ; `USERNAME` = User SSH. Vide = désactivé. */
   DefaultHostFolder?: string;
+  /** Chemin local proposé au scan sous un VirtualHost ; vide = catalogue (`~/Documents`). */
+  DefaultLocalScanFolder?: string;
   RecentLimit?: number;
   ActiveColor?: string;
   SortAlphabetical?: boolean;
@@ -718,6 +722,12 @@ function normalizeDefaults(raw: unknown): FolderDefaults | undefined {
     }
   } else {
     delete defaults.DefaultHostFolder;
+  }
+  if (typeof rec.DefaultLocalScanFolder === "string") {
+    const trimmed = rec.DefaultLocalScanFolder.trim();
+    defaults.DefaultLocalScanFolder = trimmed ? assertLocalPath(trimmed) : "";
+  } else {
+    delete defaults.DefaultLocalScanFolder;
   }
   if (typeof rec.RecentLimit === "number" && Number.isFinite(rec.RecentLimit)) {
     defaults.RecentLimit = Math.min(
@@ -1441,6 +1451,7 @@ export async function readFoldersFile(): Promise<FoldersFile> {
 const DEFAULTS_KEY_ORDER = [
   "DefaultFolder",
   "DefaultHostFolder",
+  "DefaultLocalScanFolder",
   "RecentLimit",
   "SortAlphabetical",
   "GroupSameName",
@@ -1569,6 +1580,17 @@ export async function writeFoldersFile(data: FoldersFile): Promise<void> {
 export function defaultFolderPath(data: FoldersFile): string | undefined {
   const value = data.defaults?.DefaultFolder?.trim();
   return value || undefined;
+}
+
+/** Point de départ du navigateur local pour l'action « Scanner un dossier ». */
+export function defaultLocalScanFolderPath(
+  data: FoldersFile | undefined
+): string {
+  const value = data?.defaults?.DefaultLocalScanFolder?.trim();
+  if (value) {
+    return value;
+  }
+  return DEFAULT_SETTINGS.DefaultLocalScanFolder;
 }
 
 /** Modèle d'ouverture au clic hôte : `folders.<alias>.DefaultHostFolder` prime sur le global. */

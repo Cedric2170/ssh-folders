@@ -12,6 +12,7 @@ import {
   DEFAULT_LOCAL_SEED,
   DEFAULT_SETTINGS,
   defaultFolderPath,
+  defaultLocalScanFolderPath,
   defaultHostFolderTemplate,
   expandDefaultHostFolderTemplate,
   resolveDefaultHostFolder,
@@ -134,6 +135,24 @@ describe("catalogue defaults / local", () => {
       );
     }
     assert.deepStrictEqual(data.local, []);
+  });
+
+  it("DefaultLocalScanFolder catalogue et surcharge", () => {
+    assert.strictEqual(
+      defaultLocalScanFolderPath(undefined),
+      DEFAULT_SETTINGS.DefaultLocalScanFolder
+    );
+    assert.strictEqual(
+      defaultLocalScanFolderPath({ folders: {}, defaults: { DefaultLocalScanFolder: "" } }),
+      DEFAULT_SETTINGS.DefaultLocalScanFolder
+    );
+    assert.strictEqual(
+      defaultLocalScanFolderPath({
+        folders: {},
+        defaults: { DefaultLocalScanFolder: "~/Projets" },
+      }),
+      "~/Projets"
+    );
   });
 
   it("sème local/Documents si local est absent du fichier", () => {
